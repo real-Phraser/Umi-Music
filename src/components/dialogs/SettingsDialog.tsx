@@ -2,7 +2,6 @@ import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { AnimatePresence, motion } from "../../motion/react";
 import { useEffect, useState } from "react";
 import { api, isTauriRuntime } from "../../api/tauri";
-import appIconUrl from "../../assets/branding/app-icon.png";
 import umiIconMonoUrl from "../../assets/branding/umi-icon-mono.png";
 import githubIconUrl from "../../assets/branding/github.png";
 import { SPRING_DIALOG, SPRING_PILL } from "../../motion/presets";
