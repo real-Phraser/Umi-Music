@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { motion } from "../motion/react";
 import { SPRING_PILL } from "../motion/presets";
 import {
@@ -25,12 +26,35 @@ export const SIDEBAR_NAV_ITEMS: NavItem[] = [
   { id: "folders", label: "Folders", icon: "folder", nav: "library", tab: "folders" },
 ];
 
+const SIDEBAR_COLLAPSED_KEY = "umi_sidebar_collapsed";
+
+function getInitialCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
 export function Sidebar() {
   const activeNav = useLibraryStore((s) => s.activeNav);
   const libraryTab = useLibraryStore((s) => s.libraryTab);
   const scanProgress = useLibraryStore((s) => s.scanProgress);
-
   const navigateTopLevel = useLibraryStore((s) => s.navigateTopLevel);
+
+  const [collapsed, setCollapsed] = useState<boolean>(getInitialCollapsed);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const handleSelect = (item: NavItem) => {
     navigateTopLevel(item.nav, item.tab);
@@ -44,15 +68,47 @@ export function Sidebar() {
 
   return (
     <aside
-      className="w-[190px] shrink-0 hidden md:flex flex-col h-full p-4 overflow-y-auto select-none adaptive-transition"
+      className={`shrink-0 hidden md:flex flex-col h-full pb-28 overflow-y-auto overflow-x-hidden select-none adaptive-transition transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        collapsed ? "w-[76px] px-2.5 pt-4" : "w-[190px] px-4 pt-4"
+      }`}
       style={{ backgroundColor: "var(--surface-0)" }}
     >
       <div className="flex flex-col gap-2 flex-1">
         <div
-          className="p-3 text-[11px] leading-[16px] font-medium uppercase tracking-[0.5px]"
-          style={{ color: "var(--text-primary)" }}
+          className={`flex items-center ${
+            collapsed ? "justify-center pb-1" : "justify-between px-3 py-1.5"
+          }`}
         >
-          YOUR MUSIC
+          {!collapsed && (
+            <span
+              className="text-[11px] leading-[16px] font-medium uppercase tracking-[0.5px] truncate"
+              style={{ color: "var(--text-primary)" }}
+            >
+              YOUR MUSIC
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="m3-icon-btn w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={`transition-transform duration-200 ${collapsed ? "rotate-180" : ""}`}
+            >
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
         </div>
 
         <nav className="flex flex-col gap-2">
@@ -64,7 +120,11 @@ export function Sidebar() {
                 type="button"
                 onClick={() => handleSelect(item)}
                 data-active={active ? "true" : "false"}
-                className="m3-nav-item group relative overflow-hidden w-full flex items-center gap-3 p-[14px] rounded-[18px] text-[14px] leading-[20px] font-medium cursor-pointer"
+                title={collapsed ? item.label : undefined}
+                aria-label={item.label}
+                className={`m3-nav-item group relative overflow-hidden w-full flex items-center rounded-[18px] text-[14px] leading-[20px] font-medium cursor-pointer ${
+                  collapsed ? "justify-center p-[14px]" : "gap-3 p-[14px]"
+                }`}
               >
                 {active && (
                   <motion.span
@@ -77,18 +137,20 @@ export function Sidebar() {
                 <Icon
                   name={item.icon}
                   size={24}
-                  className="relative z-10 transition-transform duration-200 group-hover:scale-[1.08]"
+                  className="relative z-10 shrink-0 transition-transform duration-200 group-hover:scale-[1.08]"
                   style={{ color: "var(--accent)" }}
                 />
-                <span className="relative z-10 truncate transition-transform duration-200 group-hover:translate-x-[2px]">
-                  {item.label}
-                </span>
+                {!collapsed && (
+                  <span className="relative z-10 truncate transition-transform duration-200 group-hover:translate-x-[2px]">
+                    {item.label}
+                  </span>
+                )}
               </button>
             );
           })}
         </nav>
 
-        {scanProgress.scanning && (
+        {scanProgress.scanning && !collapsed && (
           <div
             className="mt-2 p-3 rounded-[16px] text-xs"
             style={{

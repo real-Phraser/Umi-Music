@@ -134,6 +134,7 @@ export function useVirtualList({
 }: UseVirtualListOptions) {
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(defaultViewportHeight);
+  const hasItems = count > 0;
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -176,7 +177,7 @@ export function useVirtualList({
         window.removeEventListener("resize", updateSize);
       }
     };
-  }, [scrollRef]);
+  }, [scrollRef, hasItems]);
 
   const pinnedKey = pinnedIndices ? pinnedIndices.join(",") : "";
 

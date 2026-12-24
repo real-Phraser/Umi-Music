@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/tauri";
 import { SPRING_ICON } from "../motion/presets";
 import { motion } from "../motion/react";
@@ -11,7 +11,6 @@ import { BouncingText } from "./BouncingText";
 import { HoverLinkText } from "./HoverLinkText";
 import { Icon } from "./Icon";
 
-/** Port of CompactProgress.kt: thin 3px track at rest, thickens with thumb & optional timestamp preview on press/hover. */
 function CompactProgress({
   value,
   enabled,
@@ -44,12 +43,11 @@ function CompactProgress({
     return Math.max(0, Math.min(1, (clientX - rect.left - pad) / usable));
   }, []);
 
-  const active = dragging;
-  const fraction = Math.max(0, Math.min(1, active ? localFraction : value));
+  const fraction = Math.max(0, Math.min(1, dragging ? localFraction : value));
   const pct = fraction * 100;
-  const expanded = enabled && (active || hovered);
+  const expanded = enabled && (dragging || hovered);
   const trackHeight = expanded ? 8 : 3;
-  const tooltipFraction = active ? fraction : hoverFraction;
+  const tooltipFraction = dragging ? fraction : hoverFraction;
   const tooltipText =
     formatTooltip && expanded && tooltipFraction !== null
       ? formatTooltip(tooltipFraction)
@@ -70,28 +68,17 @@ function CompactProgress({
         setHoverFraction(computeFraction(e.clientX));
       }}
       onPointerLeave={() => {
-        setHovered(false);
-        setHoverFraction(null);
-      }}
-      onMouseEnter={(e) => {
-        if (!enabled) return;
-        setHovered(true);
-        setHoverFraction(computeFraction(e.clientX));
-      }}
-      onMouseMove={(e) => {
-        if (!enabled) return;
-        if (!hovered) setHovered(true);
-        setHoverFraction(computeFraction(e.clientX));
-      }}
-      onMouseLeave={() => {
+        if (dragging) return;
         setHovered(false);
         setHoverFraction(null);
       }}
       onPointerDown={(e) => {
         if (!enabled) return;
+        e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
         const f = computeFraction(e.clientX);
         setDragging(true);
+        setHovered(true);
         setLocalFraction(f);
         setHoverFraction(f);
         onPreview?.(f);
@@ -99,6 +86,7 @@ function CompactProgress({
       onPointerMove={(e) => {
         if (!enabled) return;
         const f = computeFraction(e.clientX);
+        setHovered(true);
         setHoverFraction(f);
         if (!dragging) return;
         setLocalFraction(f);
@@ -108,6 +96,7 @@ function CompactProgress({
         if (!dragging) return;
         const f = computeFraction(e.clientX);
         setDragging(false);
+        setLocalFraction(f);
         onPreview?.(null);
         onCommit(f);
         if (e.currentTarget.hasPointerCapture(e.pointerId)) {
@@ -116,6 +105,8 @@ function CompactProgress({
       }}
       onPointerCancel={() => {
         setDragging(false);
+        setHovered(false);
+        setHoverFraction(null);
         onPreview?.(null);
       }}
       onKeyDown={(e) => {
@@ -134,7 +125,7 @@ function CompactProgress({
           onCommit(1);
         }
       }}
-      className={`relative h-6 px-2 flex items-center select-none outline-none ${
+      className={`relative h-6 px-2 flex items-center select-none outline-none touch-none ${
         enabled ? "cursor-pointer" : "opacity-35 cursor-default"
       } ${className}`}
     >
@@ -193,18 +184,42 @@ function formatSleepRemaining(remainingMs: number): string {
 function PlayerBarProgress({
   duration,
   hasTrack,
+  isPlaying,
 }: {
   duration: number;
   hasTrack: boolean;
+  isPlaying: boolean;
 }) {
   const positionMs = usePlayerStore((s) => s.playback.positionMs);
   const seek = usePlayerStore((s) => s.seek);
   const [seekPreview, setSeekPreview] = useState<number | null>(null);
+  const [smoothMs, setSmoothMs] = useState(positionMs);
+  const anchorRef = useRef({ ms: positionMs, at: performance.now() });
 
-  const progress =
-    duration > 0 ? Math.max(0, Math.min(1, positionMs / duration)) : 0;
+  useEffect(() => {
+    anchorRef.current = { ms: positionMs, at: performance.now() };
+    setSmoothMs(positionMs);
+  }, [positionMs, isPlaying]);
+
+  useEffect(() => {
+    if (!isPlaying || !hasTrack || duration <= 0 || seekPreview !== null) {
+      return;
+    }
+    let rafId = 0;
+    const tick = () => {
+      const elapsed = performance.now() - anchorRef.current.at;
+      const next = Math.min(duration, anchorRef.current.ms + Math.max(0, elapsed));
+      setSmoothMs(next);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isPlaying, hasTrack, duration, seekPreview]);
+
   const displayTimeMs =
-    seekPreview !== null ? Math.round(seekPreview * duration) : positionMs;
+    seekPreview !== null ? Math.round(seekPreview * duration) : smoothMs;
+  const progress =
+    duration > 0 ? Math.max(0, Math.min(1, displayTimeMs / duration)) : 0;
 
   return (
     <div className="w-full flex items-center gap-2">
@@ -218,7 +233,12 @@ function PlayerBarProgress({
         className="flex-1"
         formatTooltip={(f) => formatDuration(Math.round(f * duration))}
         onPreview={setSeekPreview}
-        onCommit={(f) => void seek(Math.round(f * duration))}
+        onCommit={(f) => {
+          const targetMs = Math.round(f * duration);
+          anchorRef.current = { ms: targetMs, at: performance.now() };
+          setSmoothMs(targetMs);
+          void seek(targetMs);
+        }}
       />
       <span className="text-[11px] leading-[16px] tabular-nums w-[38px] shrink-0">
         {formatDuration(duration)}
@@ -275,24 +295,24 @@ export function PlayerBar() {
 
   return (
     <div
-      className={`shrink-0 ${miniPlayerOpen ? "overflow-hidden" : "overflow-visible"}`}
+      className="fixed bottom-0 left-0 right-0 z-30 px-4 pb-3 pt-1 pointer-events-none"
       style={{
-        maxHeight: miniPlayerOpen ? 0 : 180,
         opacity: miniPlayerOpen ? 0 : 1,
-        pointerEvents: miniPlayerOpen ? "none" : "auto",
-        transition: miniPlayerOpen
-          ? "max-height 130ms cubic-bezier(0.4, 0, 0.2, 1), opacity 130ms cubic-bezier(0.4, 0, 0.2, 1)"
-          : "max-height 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        transform: miniPlayerOpen ? "translateY(24px)" : "translateY(0)",
+        transition:
+          "opacity 160ms cubic-bezier(0.4, 0, 0.2, 1), transform 180ms cubic-bezier(0.4, 0, 0.2, 1)",
       }}
       aria-hidden={miniPlayerOpen}
     >
       {playbackError && (
         <div
-          className="px-4 py-1.5 flex items-center justify-between gap-3 text-xs"
+          className="pointer-events-auto mx-auto max-w-[1440px] mb-2 px-4 py-1.5 rounded-2xl flex items-center justify-between gap-3 text-xs shadow-lg"
           style={{
-            backgroundColor: "var(--danger-container)",
+            backgroundColor: "color-mix(in srgb, var(--danger-container) 88%, var(--surface-2) 12%)",
+            backdropFilter: "blur(18px)",
+            WebkitBackdropFilter: "blur(18px)",
             color: "var(--danger)",
-            borderTop: "1px solid color-mix(in srgb, var(--danger) 35%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--danger) 35%, transparent)",
           }}
         >
           <span className="truncate">{playbackError}</span>
@@ -306,370 +326,377 @@ export function PlayerBar() {
           </button>
         </div>
       )}
+
       <footer
-        className="px-4 py-2 adaptive-transition select-none"
+        className={`mx-auto max-w-[1440px] rounded-[24px] px-4 py-1.5 adaptive-transition select-none ${
+          miniPlayerOpen ? "pointer-events-none" : "pointer-events-auto"
+        }`}
         style={{
-          backgroundColor: "var(--surface-2)",
+          backgroundColor: "color-mix(in srgb, var(--surface-2) 72%, transparent)",
+          backdropFilter: "blur(24px) saturate(140%)",
+          WebkitBackdropFilter: "blur(24px) saturate(140%)",
+          border: "1px solid color-mix(in srgb, var(--outline-strong) 55%, transparent)",
+          boxShadow: "var(--shadow-elevated)",
           color: "var(--bar-content)",
         }}
       >
-      {/* 72dp inner row matching PlayerBar.kt line 56 */}
-      <div className="h-[72px] w-full flex items-center gap-4">
-        {/* Left: 56dp Artwork + Title + Artist · Album (weight 1) */}
-        <div className="flex-1 min-w-0 flex items-center gap-3">
-          <div className="flex items-center gap-3 min-w-0 text-left">
-            <button
-              type="button"
-              onClick={() => {
-                if (!track) return;
-                setFullPlayerTab("artwork");
-                setFullPlayerOpen(true);
-              }}
-              disabled={!track}
-              className="shrink-0 cursor-pointer disabled:cursor-default"
-              aria-label="Open full player"
-            >
-              <Artwork
-                artworkPath={track?.artworkPath}
-                accentColor={track?.accentColor}
-                alt={track?.title ?? "No track"}
-                size="md"
-                active={Boolean(track)}
-                rounded="rounded-[14px]"
-                className="!w-14 !h-14"
-              />
-            </button>
-            <div className="min-w-0 flex-1 flex flex-col gap-[2px]">
-              <BouncingText
-                text={track?.title ?? "Pick something to play"}
-                enabled={Boolean(track)}
+        <div className="h-[72px] w-full flex items-center gap-4">
+          {/* Left: Artwork + Title + Artist · Album */}
+          <div className="flex-1 min-w-0 flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0 text-left">
+              <button
+                type="button"
                 onClick={() => {
                   if (!track) return;
                   setFullPlayerTab("artwork");
                   setFullPlayerOpen(true);
                 }}
-                className="text-[14px] leading-[20px] font-semibold"
-              />
-              <div
-                className="text-[11px] leading-[16px] font-normal flex items-center min-w-0"
-                style={{ color: "var(--bar-secondary)" }}
+                disabled={!track}
+                className="shrink-0 cursor-pointer disabled:cursor-default"
+                aria-label="Open full player"
               >
-                {track ? (
-                  <>
-                    <HoverLinkText
-                      text={ArtistNames.format(track.artist, "Unknown artist")}
-                      enabled={Boolean(track.artist)}
-                      onClick={() => {
-                        const firstArtist =
-                          ArtistNames.split(track.artist)[0] ?? track.artist;
-                        setSearchQuery("");
-                        drillInto({
-                          activeNav: "library",
-                          libraryTab: "artists",
-                          selectedFilter: {
-                            kind: "artist",
-                            value: ArtistNames.key(firstArtist || "Unknown artist"),
-                          },
-                        });
-                      }}
-                      className="min-w-0"
-                    />
-                    {track.album && (
-                      <>
-                        <span className="mx-1.5 opacity-62 shrink-0">·</span>
-                        <HoverLinkText
-                          text={track.album}
-                          enabled
-                          onClick={() => {
-                            const matched = LibraryIndex.albums(
-                              useLibraryStore.getState().tracks
-                            ).find(
-                              (a) => ArtistNames.key(a.title) === ArtistNames.key(track.album)
-                            );
-                            const albumId = matched ? matched.id : track.album;
-                            setSearchQuery("");
-                            drillInto({
-                              activeNav: "library",
-                              libraryTab: "albums",
-                              selectedAlbumId: albumId,
-                              selectedFilter: { kind: "album", value: albumId },
-                            });
-                          }}
-                          className="min-w-0 opacity-62"
-                        />
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <span className="truncate">Your music, your space</span>
-                )}
+                <Artwork
+                  artworkPath={track?.artworkPath}
+                  accentColor={track?.accentColor}
+                  alt={track?.title ?? "No track"}
+                  size="md"
+                  active={Boolean(track)}
+                  rounded="rounded-[14px]"
+                  className="!w-14 !h-14"
+                />
+              </button>
+              <div className="min-w-0 flex-1 flex flex-col gap-[2px]">
+                <BouncingText
+                  text={track?.title ?? "Pick something to play"}
+                  enabled={Boolean(track)}
+                  onClick={() => {
+                    if (!track) return;
+                    setFullPlayerTab("artwork");
+                    setFullPlayerOpen(true);
+                  }}
+                  className="text-[14px] leading-[20px] font-semibold"
+                />
+                <div
+                  className="text-[11px] leading-[16px] font-normal flex items-center min-w-0"
+                  style={{ color: "var(--bar-secondary)" }}
+                >
+                  {track ? (
+                    <>
+                      <HoverLinkText
+                        text={ArtistNames.format(track.artist, "Unknown artist")}
+                        enabled={Boolean(track.artist)}
+                        onClick={() => {
+                          const firstArtist =
+                            ArtistNames.split(track.artist)[0] ?? track.artist;
+                          setSearchQuery("");
+                          drillInto({
+                            activeNav: "library",
+                            libraryTab: "artists",
+                            selectedFilter: {
+                              kind: "artist",
+                              value: ArtistNames.key(firstArtist || "Unknown artist"),
+                            },
+                          });
+                        }}
+                        className="min-w-0"
+                      />
+                      {track.album && (
+                        <>
+                          <span className="mx-1.5 opacity-62 shrink-0">·</span>
+                          <HoverLinkText
+                            text={track.album}
+                            enabled
+                            onClick={() => {
+                              const matched = LibraryIndex.albums(
+                                useLibraryStore.getState().tracks
+                              ).find(
+                                (a) => ArtistNames.key(a.title) === ArtistNames.key(track.album)
+                              );
+                              const albumId = matched ? matched.id : track.album;
+                              setSearchQuery("");
+                              drillInto({
+                                activeNav: "library",
+                                libraryTab: "albums",
+                                selectedAlbumId: albumId,
+                                selectedFilter: { kind: "album", value: albumId },
+                              });
+                            }}
+                            className="min-w-0 opacity-62"
+                          />
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <span className="truncate">Your music, your space</span>
+                  )}
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Center: Transport above Progress (weight 1.5, max 560dp) */}
-        <div className="flex-[1.5] max-w-[560px] min-w-0 flex flex-col items-center">
-          <div className="flex items-center gap-1">
-            {/* Shuffle with ActiveControlGlyph dot */}
-            <button
-              type="button"
-              onClick={() => void toggleShuffle()}
-              className="m3-icon-btn relative w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
-              style={{
-                color: shuffle ? "var(--bar-accent)" : "var(--bar-content)",
-              }}
-              aria-label={shuffle ? "Shuffle on" : "Shuffle off"}
-              title={shuffle ? "Shuffle on" : "Shuffle off"}
-            >
-              <Icon name="shuffle" size={24} className="relative z-10" />
-              {shuffle && (
+          {/* Center: Transport above Progress */}
+          <div className="flex-[1.5] max-w-[560px] min-w-0 flex flex-col items-center">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => void toggleShuffle()}
+                className="m3-icon-btn relative w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+                style={{
+                  color: shuffle ? "var(--bar-accent)" : "var(--bar-content)",
+                }}
+                aria-label={shuffle ? "Shuffle on" : "Shuffle off"}
+                title={shuffle ? "Shuffle on" : "Shuffle off"}
+              >
+                <Icon name="shuffle" size={24} className="relative z-10" />
+                {shuffle && (
+                  <motion.span
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={SPRING_ICON}
+                    className="absolute bottom-[1px] w-1 h-1 rounded-full z-10"
+                    style={{ backgroundColor: "var(--accent)" }}
+                  />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void prevTrack()}
+                className="m3-icon-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+                style={{ color: "var(--bar-content)" }}
+                aria-label="Previous track"
+                title="Previous track"
+              >
+                <Icon name="previous" size={24} className="relative z-10" />
+              </button>
+
+              <button
+                type="button"
+                disabled={!track}
+                onClick={() => void togglePlayPause()}
+                className="relative overflow-hidden w-12 h-12 rounded-full flex items-center justify-center shadow-md transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40 cursor-pointer"
+                style={{
+                  backgroundColor: "var(--accent)",
+                  color: "var(--on-accent)",
+                }}
+                aria-label={isPlaying ? "Pause" : "Play"}
+                title={isPlaying ? "Pause" : "Play"}
+              >
                 <motion.span
-                  initial={{ scale: 0, opacity: 0 }}
+                  key={isPlaying ? "pause" : "play"}
+                  initial={{ scale: 0.72, opacity: 0.5 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={SPRING_ICON}
-                  className="absolute bottom-[1px] w-1 h-1 rounded-full z-10"
-                  style={{ backgroundColor: "var(--accent)" }}
+                  className="relative z-10 inline-flex"
+                >
+                  <Icon name={isPlaying ? "pause" : "play"} size={24} />
+                </motion.span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void nextTrack()}
+                className="m3-icon-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+                style={{ color: "var(--bar-content)" }}
+                aria-label="Next track"
+                title="Next track"
+              >
+                <Icon name="next" size={24} className="relative z-10" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void cycleRepeat()}
+                className="m3-icon-btn relative w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+                style={{
+                  color:
+                    repeat !== "off"
+                      ? "var(--bar-accent)"
+                      : "var(--bar-content)",
+                }}
+                aria-label={`Repeat ${repeat}`}
+                title={`Repeat ${repeat}`}
+              >
+                <Icon
+                  name={repeat === "one" ? "repeat_one" : "repeat"}
+                  size={24}
+                  className="relative z-10"
                 />
-              )}
-            </button>
+                {repeat !== "off" && (
+                  <motion.span
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={SPRING_ICON}
+                    className="absolute bottom-[1px] w-1 h-1 rounded-full z-10"
+                    style={{ backgroundColor: "var(--accent)" }}
+                  />
+                )}
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => void prevTrack()}
-              className="m3-icon-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
-              style={{ color: "var(--bar-content)" }}
-              aria-label="Previous track"
-              title="Previous track"
-            >
-              <Icon name="previous" size={24} className="relative z-10" />
-            </button>
+            <PlayerBarProgress
+              duration={duration}
+              hasTrack={Boolean(track)}
+              isPlaying={isPlaying}
+            />
+          </div>
 
-            {/* 48dp circular Play/Pause (PlayerBar.kt line 78) */}
+          {/* Right: Actions + Volume */}
+          <div className="flex items-center justify-end gap-[2px] shrink-0">
             <button
               type="button"
               disabled={!track}
-              onClick={() => void togglePlayPause()}
-              className="relative overflow-hidden w-12 h-12 rounded-full flex items-center justify-center shadow-md transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40 cursor-pointer"
+              onClick={() => track && void toggleLike(track.id)}
+              className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-40"
               style={{
-                backgroundColor: "var(--accent)",
-                color: "var(--on-accent)",
+                color: track?.liked ? "var(--bar-accent)" : "var(--bar-content)",
               }}
-              aria-label={isPlaying ? "Pause" : "Play"}
-              title={isPlaying ? "Pause" : "Play"}
+              aria-label={track?.liked ? "Unlike current track" : "Like current track"}
+              title={track?.liked ? "Unlike current track" : "Like current track"}
             >
               <motion.span
-                key={isPlaying ? "pause" : "play"}
-                initial={{ scale: 0.72, opacity: 0.5 }}
-                animate={{ scale: 1, opacity: 1 }}
+                key={track?.liked ? "liked" : "unliked"}
+                initial={{ scale: 0.76 }}
+                animate={{ scale: 1 }}
                 transition={SPRING_ICON}
                 className="relative z-10 inline-flex"
               >
-                <Icon name={isPlaying ? "pause" : "play"} size={24} />
+                <Icon name={track?.liked ? "heart" : "liked"} size={24} />
               </motion.span>
             </button>
 
             <button
               type="button"
-              onClick={() => void nextTrack()}
-              className="m3-icon-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+              disabled={!track}
+              onClick={() => track && openPlaylistPicker([track.id])}
+              className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-40"
               style={{ color: "var(--bar-content)" }}
-              aria-label="Next track"
-              title="Next track"
+              aria-label="Add current track to playlist"
+              title="Add current track to playlist"
             >
-              <Icon name="next" size={24} className="relative z-10" />
+              <Icon name="playlist_add" size={24} className="relative z-10" />
             </button>
 
-            {/* Repeat with ActiveControlGlyph dot */}
             <button
               type="button"
-              onClick={() => void cycleRepeat()}
-              className="m3-icon-btn relative w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
-              style={{
-                color:
-                  repeat !== "off"
-                    ? "var(--bar-accent)"
-                    : "var(--bar-content)",
-              }}
-              aria-label={`Repeat ${repeat}`}
-              title={`Repeat ${repeat}`}
-            >
-              <Icon
-                name={repeat === "one" ? "repeat_one" : "repeat"}
-                size={24}
-                className="relative z-10"
-              />
-              {repeat !== "off" && (
-                <motion.span
-                  initial={{ scale: 0, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={SPRING_ICON}
-                  className="absolute bottom-[1px] w-1 h-1 rounded-full z-10"
-                  style={{ backgroundColor: "var(--accent)" }}
-                />
-              )}
-            </button>
-          </div>
-
-          <PlayerBarProgress duration={duration} hasTrack={Boolean(track)} />
-        </div>
-
-        {/* Right: Actions + Single-row Volume (PlayerBar.kt lines 97-141) */}
-        <div className="flex items-center justify-end gap-[2px] shrink-0">
-          <button
-            type="button"
-            disabled={!track}
-            onClick={() => track && void toggleLike(track.id)}
-            className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-40"
-            style={{
-              color: track?.liked ? "var(--bar-accent)" : "var(--bar-content)",
-            }}
-            aria-label={track?.liked ? "Unlike current track" : "Like current track"}
-            title={track?.liked ? "Unlike current track" : "Like current track"}
-          >
-            <motion.span
-              key={track?.liked ? "liked" : "unliked"}
-              initial={{ scale: 0.76 }}
-              animate={{ scale: 1 }}
-              transition={SPRING_ICON}
-              className="relative z-10 inline-flex"
-            >
-              <Icon name={track?.liked ? "heart" : "liked"} size={24} />
-            </motion.span>
-          </button>
-
-          <button
-            type="button"
-            disabled={!track}
-            onClick={() => track && openPlaylistPicker([track.id])}
-            className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-40"
-            style={{ color: "var(--bar-content)" }}
-            aria-label="Add current track to playlist"
-            title="Add current track to playlist"
-          >
-            <Icon name="playlist_add" size={24} className="relative z-10" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => openDialog("equalizer")}
-            className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
-            style={{ color: "var(--bar-content)" }}
-            aria-label="Audio DSP & Equalizer"
-            title="Audio DSP & Equalizer"
-          >
-            <Icon name="levels" size={24} className="relative z-10" />
-          </button>
-
-          {sleepActive ? (
-            <button
-              type="button"
-              onClick={() => openDialog("sleepTimer")}
-              className="m3-pill-btn px-1.5 py-1 rounded-[8px] flex items-center gap-1 cursor-pointer hover:opacity-90"
-              style={{
-                backgroundColor: "var(--accent-container)",
-                color: "var(--on-accent-container)",
-              }}
-              aria-label="Sleep Timer"
-              title="Sleep Timer"
-            >
-              <Icon name="timer" size={14} style={{ color: "var(--accent)" }} />
-              <span className="min-w-[44px] text-[11px] leading-[16px] font-bold tabular-nums text-center">
-                {formatSleepRemaining(sleepTimerRemainingMs!)}
-              </span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => openDialog("sleepTimer")}
+              onClick={() => openDialog("equalizer")}
               className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
               style={{ color: "var(--bar-content)" }}
-              aria-label="Sleep Timer"
-              title="Sleep Timer"
+              aria-label="Audio DSP & Equalizer"
+              title="Audio DSP & Equalizer"
             >
-              <Icon name="timer" size={24} className="relative z-10" />
+              <Icon name="levels" size={24} className="relative z-10" />
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={() => setQueueDrawerOpen(!queueDrawerOpen)}
-            className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
-            style={{
-              color: queueDrawerOpen ? "var(--bar-accent)" : "var(--bar-content)",
-            }}
-            aria-label="Open playback queue"
-            title="Open playback queue"
-          >
-            <Icon name="queue" size={24} className="relative z-10" />
-          </button>
+            {sleepActive ? (
+              <button
+                type="button"
+                onClick={() => openDialog("sleepTimer")}
+                className="m3-pill-btn px-1.5 py-1 rounded-[8px] flex items-center gap-1 cursor-pointer hover:opacity-90"
+                style={{
+                  backgroundColor: "var(--accent-container)",
+                  color: "var(--on-accent-container)",
+                }}
+                aria-label="Sleep Timer"
+                title="Sleep Timer"
+              >
+                <Icon name="timer" size={14} style={{ color: "var(--accent)" }} />
+                <span className="min-w-[44px] text-[11px] leading-[16px] font-bold tabular-nums text-center">
+                  {formatSleepRemaining(sleepTimerRemainingMs!)}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openDialog("sleepTimer")}
+                className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+                style={{ color: "var(--bar-content)" }}
+                aria-label="Sleep Timer"
+                title="Sleep Timer"
+              >
+                <Icon name="timer" size={24} className="relative z-10" />
+              </button>
+            )}
 
-          <button
-            type="button"
-            onClick={() => void api.toggleMiniPlayer(true)}
-            className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
-            style={{ color: "var(--bar-content)" }}
-            aria-label="Collapse to floating player"
-            title="Collapse to floating player"
-          >
-            <Icon name="bubble" size={24} className="relative z-10" />
-          </button>
-
-          <button
-            type="button"
-            disabled={!track}
-            onClick={() => {
-              if (!fullPlayerOpen) {
-                setFullPlayerTab("artwork");
-              }
-              setFullPlayerOpen(!fullPlayerOpen);
-            }}
-            className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-40"
-            style={{
-              color: fullPlayerOpen ? "var(--bar-accent)" : "var(--bar-content)",
-            }}
-            aria-label="Open full-screen player"
-            title="Open full-screen player"
-          >
-            <Icon name="expand" size={24} className="relative z-10" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void toggleMute()}
-            className="m3-icon-btn ml-2 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
-            style={{ color: "var(--bar-secondary)" }}
-            aria-label={muted ? "Unmute" : "Mute"}
-            title={muted ? "Unmute" : "Mute"}
-          >
-            <Icon
-              name={muted || volume === 0 ? "muted" : "volume"}
-              size={20}
-              className="relative z-10"
-            />
-          </button>
-
-          <div className="ml-1.5 flex items-center">
-            <CompactProgress
-              value={effectiveVolume}
-              enabled
-              label="Volume"
-              className="w-[72px] lg:w-[104px]"
-              onPreview={setVolumePreview}
-              onCommit={(f) => {
-                if (muted && f > 0) {
-                  void toggleMute();
-                }
-                void setVolume(f);
+            <button
+              type="button"
+              onClick={() => setQueueDrawerOpen(!queueDrawerOpen)}
+              className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+              style={{
+                color: queueDrawerOpen ? "var(--bar-accent)" : "var(--bar-content)",
               }}
-            />
-          </div>
+              aria-label="Open playback queue"
+              title="Open playback queue"
+            >
+              <Icon name="queue" size={24} className="relative z-10" />
+            </button>
 
-          <span className="hidden lg:inline-block w-[38px] text-[11px] leading-[16px] tabular-nums text-right">
-            {displayedVolumePct}%
-          </span>
+            <button
+              type="button"
+              onClick={() => void api.toggleMiniPlayer(true)}
+              className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+              style={{ color: "var(--bar-content)" }}
+              aria-label="Collapse to floating player"
+              title="Collapse to floating player"
+            >
+              <Icon name="bubble" size={24} className="relative z-10" />
+            </button>
+
+            <button
+              type="button"
+              disabled={!track}
+              onClick={() => {
+                if (!fullPlayerOpen) {
+                  setFullPlayerTab("artwork");
+                }
+                setFullPlayerOpen(!fullPlayerOpen);
+              }}
+              className="m3-icon-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-40"
+              style={{
+                color: fullPlayerOpen ? "var(--bar-accent)" : "var(--bar-content)",
+              }}
+              aria-label="Open full-screen player"
+              title="Open full-screen player"
+            >
+              <Icon name="expand" size={24} className="relative z-10" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void toggleMute()}
+              className="m3-icon-btn ml-2 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
+              style={{ color: "var(--bar-secondary)" }}
+              aria-label={muted ? "Unmute" : "Mute"}
+              title={muted ? "Unmute" : "Mute"}
+            >
+              <Icon
+                name={muted || volume === 0 ? "muted" : "volume"}
+                size={20}
+                className="relative z-10"
+              />
+            </button>
+
+            <div className="ml-1.5 flex items-center">
+              <CompactProgress
+                value={effectiveVolume}
+                enabled
+                label="Volume"
+                className="w-[72px] lg:w-[104px]"
+                onPreview={setVolumePreview}
+                onCommit={(f) => {
+                  if (muted && f > 0) {
+                    void toggleMute();
+                  }
+                  void setVolume(f);
+                }}
+              />
+            </div>
+
+            <span className="hidden lg:inline-block w-[38px] text-[11px] leading-[16px] tabular-nums text-right">
+              {displayedVolumePct}%
+            </span>
+          </div>
         </div>
-      </div>
       </footer>
     </div>
   );

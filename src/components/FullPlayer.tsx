@@ -1,7 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isTauriRuntime, resolveArtworkUrl } from "../api/tauri";
-import appIconUrl from "../assets/branding/app-icon.png";
+import umiIconMonoUrl from "../assets/branding/umi-icon-mono.png";
 import { FULLPLAYER_TRANSITION, SPRING_PILL } from "../motion/presets";
 import { AnimatePresence, motion } from "../motion/react";
 import { useLibraryStore } from "../store/useLibraryStore";
@@ -1004,12 +1004,21 @@ export function FullPlayer() {
       <div className="relative z-10 flex-1 min-h-0 flex flex-col p-[28px] gap-4">
         {/* Header Bar */}
         <header className="flex items-center w-full shrink-0">
-          <img
-            src={appIconUrl}
-            alt="Umi Music"
-            className="w-9 h-9 object-contain shrink-0"
-            style={{ filter: palette.isDark ? "none" : "brightness(0)" }}
-            draggable={false}
+          <div
+            role="img"
+            aria-label="Umi Music"
+            className="w-9 h-9 shrink-0"
+            style={{
+              backgroundColor: palette.isDark ? "#ffffff" : "#000000",
+              WebkitMaskImage: `url(${umiIconMonoUrl})`,
+              maskImage: `url(${umiIconMonoUrl})`,
+              WebkitMaskRepeat: "no-repeat",
+              maskRepeat: "no-repeat",
+              WebkitMaskSize: "contain",
+              maskSize: "contain",
+              WebkitMaskPosition: "center",
+              maskPosition: "center",
+            }}
           />
           <div className="w-3" />
           <span

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api, getWindowLabel } from "../api/tauri";
 import { usePlayerStore } from "../store/usePlayerStore";
 import { useSettingsStore } from "../store/useSettingsStore";
@@ -437,7 +437,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const adaptiveAccent = useSettingsStore((s) => s.settings.adaptiveAccent);
   const trackAccent = usePlayerStore((s) => s.playback.currentTrack?.accentColor ?? null);
   const [resolvedMode, setResolvedMode] = useState<"dark" | "light">("dark");
-  const didMountRef = useRef(false);
   const localPresetId = useThemePresetId();
   const presetId = settingsPresetId || localPresetId || "dynamic";
 
@@ -583,13 +582,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.style.setProperty("--bar-secondary", rgbToHex(barSecondary));
     root.style.setProperty("--bar-accent", rgbToHex(barAccent));
     root.style.setProperty("--player-glass", rgbToHex(variant));
-
-    if (didMountRef.current) {
-      root.classList.add("theme-switching");
-      window.setTimeout(() => root.classList.remove("theme-switching"), 340);
-    } else {
-      didMountRef.current = true;
-    }
 
     if (getWindowLabel() === "main") {
       void api.setWindowTheme(isDark, rgbToHex(background), rgbToHex(onSurface));

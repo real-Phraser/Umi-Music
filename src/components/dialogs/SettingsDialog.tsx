@@ -848,7 +848,7 @@ export function SettingsDialog() {
                           void saveSettings({
                             ...settings,
                             themePreset: preset.id,
-                            theme: preset.id === "dynamic" ? settings.theme : preset.mode,
+                            theme: preset.id === "dynamic" ? (selectedPresetId !== "dynamic" ? "dark" : settings.theme) : preset.mode,
                             adaptiveAccent: preset.adaptive,
                           });
                         }}

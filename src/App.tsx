@@ -342,7 +342,7 @@ function MainWindow() {
   return (
     <ThemeProvider>
       <div
-        className="h-screen w-screen flex flex-col overflow-hidden adaptive-transition"
+        className="relative h-screen w-screen flex flex-col overflow-hidden adaptive-transition"
         style={{ backgroundColor: "var(--surface-0)", color: "var(--text-primary)" }}
       >
         {/* Top Header Bar across full width (Main.kt lines 633-643) */}
