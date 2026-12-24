@@ -246,7 +246,7 @@ mod tests {
     fn test_format_local_cover_url_unix_percent_encodes() {
         assert_eq!(
             format_local_cover_url("/Users/test/Library/Caches/Umi Music/cover art.jpg", false),
-            "file:///Users/test/Library/Caches/Umimuko%20Music/cover%20art.jpg"
+            "file:///Users/test/Library/Caches/Umi%20Music/cover%20art.jpg"
         );
     }
 }
