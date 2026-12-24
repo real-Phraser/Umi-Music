@@ -3,7 +3,7 @@ import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { MotionConfig, motion } from "./motion/react";
 import { useEffect, useMemo, useState } from "react";
-import appIconUrl from "./assets/branding/app-icon.png";
+import umiHeaderUrl from "./assets/branding/umi-header.png";
 import { getWindowLabel, isTauriRuntime, api } from "./api/tauri";
 import { DevAgentation, isAgentationElement } from "./components/DevAgentation";
 import { FullPlayer } from "./components/FullPlayer";
@@ -347,16 +347,23 @@ function MainWindow() {
       >
         {/* Top Header Bar across full width (Main.kt lines 633-643) */}
         <header className="shrink-0 px-7 py-[14px] flex items-center select-none">
-          <div className="flex items-center gap-3">
-            <img
-              src={appIconUrl}
-              alt="Umi Music"
-              className="w-[42px] h-[42px] object-contain shrink-0 app-brand-icon"
-              draggable={false}
+          <div className="flex items-center">
+            <div
+              role="img"
+              aria-label="Umi Music"
+              className="h-[34px] w-[178px] shrink-0 adaptive-transition"
+              style={{
+                backgroundColor: "var(--text-primary)",
+                WebkitMaskImage: `url(${umiHeaderUrl})`,
+                maskImage: `url(${umiHeaderUrl})`,
+                WebkitMaskRepeat: "no-repeat",
+                maskRepeat: "no-repeat",
+                WebkitMaskSize: "contain",
+                maskSize: "contain",
+                WebkitMaskPosition: "left center",
+                maskPosition: "left center",
+              }}
             />
-            <span className="text-[22px] leading-[28px] font-normal">
-              Umi Music
-            </span>
           </div>
 
           <div className="flex-1" />

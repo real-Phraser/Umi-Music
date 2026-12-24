@@ -448,6 +448,18 @@ input[type="range"].umimuko-slider:hover::-webkit-slider-thumb {
   }
 }
 
+:root.theme-switching,
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  transition:
+    background-color 280ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 280ms cubic-bezier(0.2, 0, 0, 1),
+    color 220ms cubic-bezier(0.2, 0, 0, 1),
+    fill 220ms cubic-bezier(0.2, 0, 0, 1),
+    stroke 220ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
 /* Explicit in-app Reduce Animations override (never listens to OS prefers-reduced-motion) */
 :root[data-reduce-motion="true"] *,
 :root[data-reduce-motion="true"] *::before,
