@@ -1,6 +1,8 @@
+pub mod audio;
+
 #[tauri::command]
 fn ping() -> String {
-    "Umi Music backend is running!".to_string()
+    "Umi Music backend + audio engine ready!".to_string()
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
