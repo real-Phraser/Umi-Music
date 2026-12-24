@@ -1,0 +1,21 @@
+[package]
+name = "umi-music"
+version = "0.26.1"
+description = "Umi Music desktop audio player"
+authors = ["Umi Music"]
+edition = "2021"
+
+[lib]
+name = "umi_music_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset", "tray-icon"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
