@@ -1106,7 +1106,7 @@ export function LibraryView({ canGoBack = true, onBack }: LibraryViewProps) {
           navDirection === "back" ? "page-motion-back" : "page-motion-enter"
         }`}
       >
-        <div ref={listScrollRef} className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-3 pb-6">
+        <div ref={listScrollRef} className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-3 pb-28">
         {showGroups ? (
           visibleGroups.length === 0 ? (
             <div className="h-full min-h-[280px] flex flex-col items-center justify-center gap-3 text-center">

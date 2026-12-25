@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../../api/tauri";
 import { useLibraryStore } from "../../store/useLibraryStore";
 import type { ListeningStats } from "../../types/ipc";
@@ -23,11 +23,31 @@ export function StatsDialog() {
       .finally(() => setLoading(false));
   }, [activeDialog]);
 
+  const sortedTopTracks = useMemo(
+    () =>
+      stats
+        ? [...stats.topTracks].sort(
+            (a, b) => b.totalMs - a.totalMs || b.playCount - a.playCount
+          )
+        : [],
+    [stats]
+  );
+
+  const sortedTopArtists = useMemo(
+    () =>
+      stats
+        ? [...stats.topArtists].sort(
+            (a, b) => b.totalMs - a.totalMs || b.playCount - a.playCount
+          )
+        : [],
+    [stats]
+  );
+
   return (
     <DialogShell
       open={activeDialog === "stats"}
       title="Listening Stats"
-      subtitle="Your playback history & top favorites"
+      subtitle="Ranked by listening duration"
       icon="queue"
       maxWidth="max-w-[740px]"
       onClose={() => openDialog(null)}
@@ -38,15 +58,23 @@ export function StatsDialog() {
         </div>
       ) : (
         <div className="space-y-5">
-          {/* Highlights Row matching SettingsDialog.kt StatsTab */}
           <div className="grid grid-cols-3 gap-3">
             {[
-              { label: "Total Plays", value: String(stats.totalPlays) },
               {
                 label: "Time Listened",
-                value: `${(stats.totalPlayTimeMs / 3_600_000).toFixed(1)} hrs`,
+                value: formatPlayTimeLong(stats.totalPlayTimeMs),
+                sub: `${stats.totalPlays} ${stats.totalPlays === 1 ? "play" : "plays"}`,
               },
-              { label: "Library Size", value: `${stats.tracksCount} tracks` },
+              {
+                label: "Total Plays",
+                value: String(stats.totalPlays),
+                sub: null,
+              },
+              {
+                label: "Library Size",
+                value: `${stats.tracksCount} tracks`,
+                sub: null,
+              },
             ].map((card) => (
               <div
                 key={card.label}
@@ -59,25 +87,33 @@ export function StatsDialog() {
                   {card.label}
                 </div>
                 <div
-                  className="text-[28px] leading-9 font-bold mt-0.5 tabular-nums"
+                  className="text-[26px] leading-8 font-bold mt-0.5 tabular-nums truncate"
                   style={{ color: "var(--accent)" }}
                 >
                   {card.value}
                 </div>
+                {card.sub && (
+                  <div
+                    className="text-[11px] tabular-nums mt-0.5"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {card.sub}
+                  </div>
+                )}
               </div>
             ))}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2.5">
-              <h3 className="text-base font-bold">Top Played Tracks</h3>
-              {stats.topTracks.length === 0 ? (
+              <h3 className="text-base font-bold">Most Listened Tracks</h3>
+              {sortedTopTracks.length === 0 ? (
                 <div className="text-sm" style={{ color: "var(--text-secondary)" }}>
                   No listening stats recorded yet. Play some tracks to see analytics!
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {stats.topTracks.map((item, idx) => (
+                  {sortedTopTracks.map((item, idx) => (
                     <div
                       key={item.track.id}
                       className="p-3 rounded-xl flex items-center gap-3"
@@ -107,12 +143,20 @@ export function StatsDialog() {
                           {ArtistNames.format(item.track.artist, "Unknown artist")}
                         </div>
                       </div>
-                      <span
-                        className="text-xs font-medium tabular-nums shrink-0"
-                        style={{ color: "var(--accent)" }}
-                      >
-                        {item.playCount} plays
-                      </span>
+                      <div className="text-right shrink-0">
+                        <div
+                          className="text-xs font-semibold tabular-nums"
+                          style={{ color: "var(--accent)" }}
+                        >
+                          {formatPlayTimeLong(item.totalMs)}
+                        </div>
+                        <div
+                          className="text-[10px] leading-3.5 tabular-nums"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          {item.playCount} {item.playCount === 1 ? "play" : "plays"}
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -122,7 +166,7 @@ export function StatsDialog() {
             <div className="space-y-2.5">
               <h3 className="text-base font-bold">Top Artists</h3>
               <div className="space-y-2">
-                {stats.topArtists.map((item, idx) => (
+                {sortedTopArtists.map((item, idx) => (
                   <div
                     key={item.artist}
                     className="p-3 rounded-xl flex items-center justify-between gap-3"
@@ -139,12 +183,20 @@ export function StatsDialog() {
                         {ArtistNames.format(item.artist, item.artist)}
                       </span>
                     </div>
-                    <span
-                      className="text-xs font-medium tabular-nums shrink-0"
-                      style={{ color: "var(--accent)" }}
-                    >
-                      {item.playCount} plays · {formatPlayTimeLong(item.totalMs)}
-                    </span>
+                    <div className="text-right shrink-0">
+                      <div
+                        className="text-xs font-semibold tabular-nums"
+                        style={{ color: "var(--accent)" }}
+                      >
+                        {formatPlayTimeLong(item.totalMs)}
+                      </div>
+                      <div
+                        className="text-[10px] leading-3.5 tabular-nums"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        {item.playCount} {item.playCount === 1 ? "play" : "plays"}
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>

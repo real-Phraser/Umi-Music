@@ -704,13 +704,40 @@ pub fn run() {
                             ScanFlagGuard,
                         };
 
-                        const WATCHER_POLL_INTERVAL: Duration = Duration::from_secs(10);
+                        const WATCHER_POLL_INTERVAL: Duration = Duration::from_secs(15);
                         const WATCHER_DEBOUNCE_DELAY: Duration = Duration::from_millis(800);
 
                         let mut last_attempted = DiskFileSnapshot::new();
                         std::thread::sleep(Duration::from_millis(1_000));
+                        let mut first_pass = true;
 
                         loop {
+                            let rescan_mins = {
+                                let db = watch_db.lock().unwrap_or_else(|e| e.into_inner());
+                                load_app_settings(&db).auto_rescan_minutes
+                            };
+                            if rescan_mins == 0 {
+                                // Interval wait is handled at the top of the loop.
+                                continue;
+                            }
+                            if !first_pass {
+                                let wait_secs = (rescan_mins.clamp(1, 60) as u64) * 60;
+                                let mut slept = 0_u64;
+                                while slept < wait_secs {
+                                    let step = 15_u64.min(wait_secs - slept);
+                                    std::thread::sleep(Duration::from_secs(step));
+                                    slept += step;
+                                    let cur = {
+                                        let db = watch_db.lock().unwrap_or_else(|e| e.into_inner());
+                                        load_app_settings(&db).auto_rescan_minutes
+                                    };
+                                    if cur == 0 || (cur.clamp(1, 60) as u64) * 60 <= slept {
+                                        break;
+                                    }
+                                }
+                            }
+                            first_pass = false;
+
                             let (folders, db_sigs) = {
                                 let db = watch_db.lock().unwrap_or_else(|e| e.into_inner());
                                 let dirs = db
@@ -848,7 +875,7 @@ pub fn run() {
                                 }
                             }
 
-                            std::thread::sleep(WATCHER_POLL_INTERVAL);
+                            // Interval wait is handled at the top of the loop.
                         }
                     })
                     .ok();

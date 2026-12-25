@@ -76,19 +76,19 @@ const FIXED_PRESET_PALETTES: Record<string, FixedPresetPalette> = {
   },
   nord: {
     mode: "dark",
-    primary: "#88C0D0",
-    onPrimary: "#1D262F",
-    secondary: "#81A1C1",
-    onSecondary: "#1D262F",
-    container: "#434C5E",
-    onContainer: "#ECEFF4",
-    background: "#242933",
-    surface: "#2E3440",
-    variant: "#3B4252",
+    primary: "#10B981",
+    onPrimary: "#062118",
+    secondary: "#34D399",
+    onSecondary: "#062118",
+    container: "#12382D",
+    onContainer: "#D1FAE5",
+    background: "#131820",
+    surface: "#1A2029",
+    variant: "#242C37",
     onSurface: "#ECEFF4",
-    onSurfaceVariant: "#D8DEE9",
-    outline: "#4C566A",
-    outlineVariant: "#3B4252",
+    onSurfaceVariant: "#C7D2DE",
+    outline: "#364152",
+    outlineVariant: "#27303C",
   },
   dracula: {
     mode: "dark",
@@ -194,9 +194,9 @@ export const THEME_PRESETS: ThemePresetDefinition[] = [
   {
     id: "nord",
     displayName: "Nordic Frost",
-    description: "Arctic, north-bluish clean aesthetic inspired by the polar night",
-    previewAccent: "#88C0D0",
-    previewBackground: "#242933",
+    description: "Dark arctic slate paired with rich emerald green accents",
+    previewAccent: "#10B981",
+    previewBackground: "#131820",
     mode: "dark",
     adaptive: false,
   },
@@ -454,14 +454,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    if (theme === "system") {
-      const mq = window.matchMedia("(prefers-color-scheme: light)");
-      apply(mq.matches ? "light" : "dark");
-      const listener = (e: MediaQueryListEvent) => apply(e.matches ? "light" : "dark");
-      mq.addEventListener("change", listener);
-      return () => mq.removeEventListener("change", listener);
-    }
-    apply(theme);
+    apply(theme === "light" ? "light" : "dark");
   }, [theme, presetId]);
 
   // Apply ThemePreset.kt fixed palette or AlbumTheme.kt dynamic tonal palette

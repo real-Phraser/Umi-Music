@@ -295,7 +295,7 @@ export function PlayerBar() {
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-30 px-4 pb-3 pt-1 pointer-events-none"
+      className="fixed bottom-0 left-0 right-0 z-30 px-4 pb-2.5 pt-1 pointer-events-none"
       style={{
         opacity: miniPlayerOpen ? 0 : 1,
         transform: miniPlayerOpen ? "translateY(24px)" : "translateY(0)",
@@ -328,19 +328,19 @@ export function PlayerBar() {
       )}
 
       <footer
-        className={`mx-auto max-w-[1440px] rounded-[24px] px-4 py-1.5 adaptive-transition select-none ${
+        className={`mx-auto max-w-[1440px] rounded-[22px] px-3.5 py-1 adaptive-transition select-none ${
           miniPlayerOpen ? "pointer-events-none" : "pointer-events-auto"
         }`}
         style={{
-          backgroundColor: "color-mix(in srgb, var(--surface-2) 72%, transparent)",
-          backdropFilter: "blur(24px) saturate(140%)",
-          WebkitBackdropFilter: "blur(24px) saturate(140%)",
-          border: "1px solid color-mix(in srgb, var(--outline-strong) 55%, transparent)",
+          backgroundColor: "color-mix(in srgb, var(--surface-2) 90%, transparent)",
+          backdropFilter: "blur(18px) saturate(120%)",
+          WebkitBackdropFilter: "blur(18px) saturate(120%)",
+          border: "1px solid color-mix(in srgb, var(--outline-strong) 60%, transparent)",
           boxShadow: "var(--shadow-elevated)",
           color: "var(--bar-content)",
         }}
       >
-        <div className="h-[72px] w-full flex items-center gap-4">
+        <div className="h-[64px] w-full flex items-center gap-3.5">
           {/* Left: Artwork + Title + Artist · Album */}
           <div className="flex-1 min-w-0 flex items-center gap-3">
             <div className="flex items-center gap-3 min-w-0 text-left">
@@ -362,7 +362,7 @@ export function PlayerBar() {
                   size="md"
                   active={Boolean(track)}
                   rounded="rounded-[14px]"
-                  className="!w-14 !h-14"
+                  className="!w-12 !h-12"
                 />
               </button>
               <div className="min-w-0 flex-1 flex flex-col gap-[2px]">
@@ -398,7 +398,7 @@ export function PlayerBar() {
                             },
                           });
                         }}
-                        className="min-w-0"
+                        className={track.album ? "min-w-0 max-w-[calc(50%-8px)]" : "min-w-0"}
                       />
                       {track.album && (
                         <>
@@ -421,7 +421,7 @@ export function PlayerBar() {
                                 selectedFilter: { kind: "album", value: albumId },
                               });
                             }}
-                            className="min-w-0 opacity-62"
+                            className="min-w-0 max-w-[calc(50%-8px)] opacity-62"
                           />
                         </>
                       )}

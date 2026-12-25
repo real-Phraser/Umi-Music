@@ -111,6 +111,7 @@ export function computeVirtualRange({
 
 export interface UseVirtualListOptions {
   scrollRef: RefObject<HTMLDivElement | null>;
+  scrollEl?: HTMLDivElement | null;
   count: number;
   getItemHeight: (index: number) => number;
   overscan?: number;
@@ -126,6 +127,7 @@ export interface VirtualListItem {
 
 export function useVirtualList({
   scrollRef,
+  scrollEl,
   count,
   getItemHeight,
   overscan = 8,
@@ -137,7 +139,7 @@ export function useVirtualList({
   const hasItems = count > 0;
 
   useEffect(() => {
-    const el = scrollRef.current;
+    const el = scrollEl !== undefined ? scrollEl : scrollRef.current;
     if (!el) return;
 
     let rafId = 0;
@@ -177,7 +179,7 @@ export function useVirtualList({
         window.removeEventListener("resize", updateSize);
       }
     };
-  }, [scrollRef, hasItems]);
+  }, [scrollRef, scrollEl, hasItems]);
 
   const pinnedKey = pinnedIndices ? pinnedIndices.join(",") : "";
 
@@ -208,11 +210,13 @@ export function useVirtualList({
 
   const scrollToIndex = useCallback(
     (index: number) => {
-      const el = scrollRef.current;
+      const el = scrollEl !== undefined ? scrollEl : scrollRef.current;
       if (!el || index < 0 || index >= range.offsets.length) return;
-      el.scrollTop = range.offsets[index];
+      const top = range.offsets[index];
+      el.scrollTop = top;
+      setScrollTop(top);
     },
-    [scrollRef, range.offsets]
+    [scrollRef, scrollEl, range.offsets]
   );
 
   return {

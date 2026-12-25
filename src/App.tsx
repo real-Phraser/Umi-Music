@@ -346,12 +346,16 @@ function MainWindow() {
         style={{ backgroundColor: "var(--surface-0)", color: "var(--text-primary)" }}
       >
         {/* Top Header Bar across full width (Main.kt lines 633-643) */}
-        <header className="shrink-0 px-7 py-[14px] flex items-center select-none">
-          <div className="flex items-center">
+        <header
+          data-tauri-drag-region
+          className="shrink-0 px-7 py-[12px] flex items-center select-none"
+        >
+          <div data-tauri-drag-region className="flex items-center">
             <div
+              data-tauri-drag-region
               role="img"
               aria-label="Umi Music"
-              className="h-[34px] w-[178px] shrink-0 adaptive-transition"
+              className="h-[34px] w-[178px] shrink-0 adaptive-transition pointer-events-none"
               style={{
                 backgroundColor: "var(--text-primary)",
                 WebkitMaskImage: `url(${umiHeaderUrl})`,
@@ -366,25 +370,28 @@ function MainWindow() {
             />
           </div>
 
-          <div className="flex-1" />
+          <div data-tauri-drag-region className="flex-1 self-stretch min-w-4" />
 
-          <button
-            type="button"
-            onClick={() => openDialog("settings")}
-            aria-label="Settings"
-            title="Settings"
-            className="m3-icon-btn group w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
-            style={{
-              backgroundColor: "var(--accent-container)",
-              color: "var(--on-accent-container)",
-            }}
-          >
-            <Icon
-              name="settings"
-              size={22}
-              className="relative z-10 transition-transform duration-300 group-hover:rotate-45"
-            />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => openDialog("settings")}
+              aria-label="Settings"
+              title="Settings"
+              className="m3-icon-btn group w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+              style={{
+                backgroundColor: "var(--accent-container)",
+                color: "var(--on-accent-container)",
+              }}
+            >
+              <Icon
+                name="settings"
+                size={22}
+                className="relative z-10 transition-transform duration-300 group-hover:rotate-45"
+              />
+            </button>
+            <WindowControls />
+          </div>
         </header>
 
         {/* Main Body: Left Sidebar + Content Column (LibraryPanel.kt lines 369-385) */}

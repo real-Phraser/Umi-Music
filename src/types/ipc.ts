@@ -200,6 +200,7 @@ export interface AppSettings {
   fullPlayerOsFullscreen?: boolean;
   rememberMiniPlayerPosition?: boolean;
   lyricsSource?: LyricsSourceMode;
+  autoRescanMinutes?: number;
   shortcutBindings?: ShortcutBindings;
 }
 

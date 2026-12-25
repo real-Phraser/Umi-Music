@@ -583,6 +583,41 @@ export function SettingsDialog() {
                   </div>
                 )}
 
+                <div
+                  className="px-3.5 py-3 rounded-xl flex items-center justify-between gap-4"
+                  style={{ backgroundColor: "var(--surface-2)" }}
+                >
+                  <div>
+                    <div className="text-sm font-medium">Auto-rescan folders</div>
+                    <div className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                      Lightweight background check for newly added tracks
+                    </div>
+                  </div>
+                  <select
+                    value={settings.autoRescanMinutes ?? 3}
+                    onChange={(e) =>
+                      void saveSettings({
+                        ...settings,
+                        autoRescanMinutes: Number(e.target.value),
+                      })
+                    }
+                    aria-label="Auto-rescan interval"
+                    className="px-3 py-1.5 rounded-lg text-sm outline-none cursor-pointer"
+                    style={{
+                      backgroundColor: "var(--surface-1)",
+                      color: "var(--text-primary)",
+                      border: "1px solid var(--outline-strong)",
+                    }}
+                  >
+                    <option value={0}>Off</option>
+                    <option value={1}>Every 1 min</option>
+                    <option value={3}>Every 3 min</option>
+                    <option value={5}>Every 5 min</option>
+                    <option value={10}>Every 10 min</option>
+                    <option value={15}>Every 15 min</option>
+                  </select>
+                </div>
+
                 {settings.folders.length === 0 ? (
                   <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
                     No folders configured. Click &apos;Add Folder&apos; to add your music.
@@ -895,28 +930,6 @@ export function SettingsDialog() {
 
                 <div className="h-px" style={{ backgroundColor: "var(--outline)" }} />
 
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <div className="text-sm font-medium">Follow System Dark/Light Mode</div>
-                    <div className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                      Adapts automatically to macOS/Windows system theme
-                    </div>
-                  </div>
-                  <M3Switch
-                    checked={settings.theme === "system" && selectedPresetId === "dynamic"}
-                    onChange={(follow) => {
-                      setSelectedPresetId("dynamic");
-                      setStoredThemePresetId("dynamic");
-                      void saveSettings({
-                        ...settings,
-                        themePreset: "dynamic",
-                        adaptiveAccent: true,
-                        theme: follow ? "system" : "dark",
-                      });
-                    }}
-                    label="Follow System Dark/Light Mode"
-                  />
-                </div>
 
                 <div className="flex items-center justify-between gap-4">
                   <div>

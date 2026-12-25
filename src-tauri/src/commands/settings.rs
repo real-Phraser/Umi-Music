@@ -60,6 +60,10 @@ fn default_lyrics_source() -> String {
     "spicy".to_string()
 }
 
+fn default_auto_rescan_minutes() -> u32 {
+    3
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSettingsDto {
@@ -91,6 +95,8 @@ pub struct AppSettingsDto {
     pub remember_mini_player_position: bool,
     #[serde(default = "default_lyrics_source")]
     pub lyrics_source: String,
+    #[serde(default = "default_auto_rescan_minutes")]
+    pub auto_rescan_minutes: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shortcut_bindings: Option<serde_json::Value>,
 }
@@ -115,6 +121,7 @@ impl Default for AppSettingsDto {
             full_player_os_fullscreen: false,
             remember_mini_player_position: false,
             lyrics_source: default_lyrics_source(),
+            auto_rescan_minutes: default_auto_rescan_minutes(),
             shortcut_bindings: None,
         }
     }
@@ -201,6 +208,7 @@ pub fn save_settings(
     mut settings: AppSettingsDto,
 ) -> AppResult<AppSettingsDto> {
     settings.playback_rate = clamp_playback_rate(settings.playback_rate);
+    settings.auto_rescan_minutes = settings.auto_rescan_minutes.min(60);
     if let Some(ref engine) = state.engine {
         apply_eq_to_engine(engine, &settings.equalizer);
         apply_crossfade_to_engine(engine, &settings.crossfade);

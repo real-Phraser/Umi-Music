@@ -1009,7 +1009,7 @@ export function FullPlayer() {
             aria-label="Umi Music"
             className="w-9 h-9 shrink-0"
             style={{
-              backgroundColor: palette.isDark ? "#ffffff" : "#000000",
+              backgroundColor: palette.fpPrimary,
               WebkitMaskImage: `url(${umiIconMonoUrl})`,
               maskImage: `url(${umiIconMonoUrl})`,
               WebkitMaskRepeat: "no-repeat",

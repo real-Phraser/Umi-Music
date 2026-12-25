@@ -357,6 +357,21 @@ function ShelfCard({
           />
         </div>
 
+        {isPinned && (
+          <span
+            className="absolute left-0 top-0 w-6 h-6 rounded-full flex items-center justify-center shadow-sm pointer-events-none"
+            style={{
+              backgroundColor: "var(--accent-container)",
+              color: "var(--accent)",
+              border: "1px solid var(--outline)",
+            }}
+            title="Pinned"
+            aria-label="Pinned"
+          >
+            <Icon name="pin" size={13} />
+          </span>
+        )}
+
         {/* Top-right more menu (HomeScreen.kt line 282: 28dp) */}
         <button
           ref={moreBtnRef}
@@ -420,14 +435,7 @@ function ShelfCard({
       >
         {item.subtitle}
       </div>
-      {isPinned && (
-        <div
-          className="text-[11px] leading-[16px] font-medium uppercase tracking-[0.5px] text-center"
-          style={{ color: "var(--accent)" }}
-        >
-          PINNED
-        </div>
-      )}
+
     </div>
   );
 }
@@ -951,7 +959,7 @@ export function HomeScreen({ onBack }: HomeScreenProps) {
         <div
           ref={homeScrollRef}
           onScroll={() => setEntranceOver(true)}
-          className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-3 pb-6 flex flex-col gap-6 transition-opacity duration-200"
+          className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-3 pb-28 flex flex-col gap-6 transition-opacity duration-200"
           style={{
             opacity: heroPending ? 0 : 1,
             pointerEvents: heroPending ? "none" : "auto",

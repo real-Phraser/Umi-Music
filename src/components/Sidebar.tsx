@@ -68,25 +68,27 @@ export function Sidebar() {
 
   return (
     <aside
-      className={`shrink-0 hidden md:flex flex-col h-full pb-28 overflow-y-auto overflow-x-hidden select-none adaptive-transition transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        collapsed ? "w-[76px] px-2.5 pt-4" : "w-[190px] px-4 pt-4"
+      className={`shrink-0 hidden md:flex flex-col h-full pb-28 overflow-y-auto overflow-x-hidden select-none transition-[width,padding] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        collapsed ? "w-[76px] px-2.5 pt-4" : "w-[196px] px-4 pt-4"
       }`}
       style={{ backgroundColor: "var(--surface-0)" }}
     >
       <div className="flex flex-col gap-2 flex-1">
         <div
-          className={`flex items-center ${
-            collapsed ? "justify-center pb-1" : "justify-between px-3 py-1.5"
+          className={`flex items-center overflow-hidden transition-[padding] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            collapsed ? "justify-center px-0 py-1.5" : "justify-between px-3 py-1.5"
           }`}
         >
-          {!collapsed && (
-            <span
-              className="text-[11px] leading-[16px] font-medium uppercase tracking-[0.5px] truncate"
-              style={{ color: "var(--text-primary)" }}
-            >
-              YOUR MUSIC
-            </span>
-          )}
+          <span
+            className={`text-[11px] leading-[16px] font-medium uppercase tracking-[0.5px] whitespace-nowrap overflow-hidden transition-[max-width,opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              collapsed
+                ? "max-w-0 opacity-0 -translate-x-2 pointer-events-none"
+                : "max-w-[110px] opacity-100 translate-x-0"
+            }`}
+            style={{ color: "var(--text-primary)" }}
+          >
+            YOUR MUSIC
+          </span>
           <button
             type="button"
             onClick={toggleCollapsed}
@@ -104,7 +106,9 @@ export function Sidebar() {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className={`transition-transform duration-200 ${collapsed ? "rotate-180" : ""}`}
+              className={`transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                collapsed ? "rotate-180" : ""
+              }`}
             >
               <path d="M15 18l-6-6 6-6" />
             </svg>
@@ -122,8 +126,8 @@ export function Sidebar() {
                 data-active={active ? "true" : "false"}
                 title={collapsed ? item.label : undefined}
                 aria-label={item.label}
-                className={`m3-nav-item group relative overflow-hidden w-full flex items-center rounded-[18px] text-[14px] leading-[20px] font-medium cursor-pointer ${
-                  collapsed ? "justify-center p-[14px]" : "gap-3 p-[14px]"
+                className={`m3-nav-item group relative overflow-hidden w-full flex items-center rounded-[18px] text-[14px] leading-[20px] font-medium cursor-pointer p-[14px] transition-[gap,padding] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  collapsed ? "justify-center gap-0" : "justify-start gap-3"
                 }`}
               >
                 {active && (
@@ -140,11 +144,15 @@ export function Sidebar() {
                   className="relative z-10 shrink-0 transition-transform duration-200 group-hover:scale-[1.08]"
                   style={{ color: "var(--accent)" }}
                 />
-                {!collapsed && (
-                  <span className="relative z-10 truncate transition-transform duration-200 group-hover:translate-x-[2px]">
-                    {item.label}
-                  </span>
-                )}
+                <span
+                  className={`relative z-10 whitespace-nowrap overflow-hidden transition-[max-width,opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    collapsed
+                      ? "max-w-0 opacity-0 -translate-x-2 pointer-events-none"
+                      : "max-w-[120px] opacity-100 translate-x-0 group-hover:translate-x-[2px]"
+                  }`}
+                >
+                  {item.label}
+                </span>
               </button>
             );
           })}

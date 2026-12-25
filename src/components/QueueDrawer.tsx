@@ -294,6 +294,12 @@ export function QueueDrawer() {
   const [savingPlaylist, setSavingPlaylist] = useState(false);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const queueScrollRef = useRef<HTMLDivElement | null>(null);
+  const [queueScrollEl, setQueueScrollEl] = useState<HTMLDivElement | null>(null);
+  const scrolledOnOpenRef = useRef(false);
+  const handleQueueScrollRef = useCallback((el: HTMLDivElement | null) => {
+    queueScrollRef.current = el;
+    setQueueScrollEl(el);
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -413,10 +419,11 @@ export function QueueDrawer() {
 
   const virtualQueue = useVirtualList({
     scrollRef: queueScrollRef,
+    scrollEl: queueScrollEl,
     count: queueDrawerOpen ? virtualEntries.length : 0,
     getItemHeight: getQueueEntryHeight,
     overscan: 10,
-    defaultViewportHeight: 460,
+    defaultViewportHeight: 520,
     pinnedIndices: pinnedQueueIndices,
   });
 
@@ -445,17 +452,22 @@ export function QueueDrawer() {
   }, [queueDrawerOpen, saveModalOpen, setQueueDrawerOpen]);
 
   useEffect(() => {
-    if (!queueDrawerOpen || nowSectionVirtualIndex === null) return;
-    const targetTop = virtualQueue.offsets[nowSectionVirtualIndex] ?? 0;
-    const raf = requestAnimationFrame(() => {
-      if (queueScrollRef.current) {
-        queueScrollRef.current.scrollTop = targetTop;
-      }
+    if (!queueDrawerOpen) {
+      scrolledOnOpenRef.current = false;
+      return;
+    }
+    if (!queueScrollEl || nowSectionVirtualIndex === null || scrolledOnOpenRef.current) {
+      return;
+    }
+    scrolledOnOpenRef.current = true;
+    const raf1 = requestAnimationFrame(() => {
+      const raf2 = requestAnimationFrame(() => {
+        virtualQueue.scrollToIndex(nowSectionVirtualIndex);
+      });
+      void raf2;
     });
-    return () => cancelAnimationFrame(raf);
-    // Intentionally scroll only when opening the drawer.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queueDrawerOpen]);
+    return () => cancelAnimationFrame(raf1);
+  }, [queueDrawerOpen, queueScrollEl, nowSectionVirtualIndex, virtualQueue]);
 
   const selecting = selectedIndices.length > 0;
 
@@ -631,7 +643,7 @@ export function QueueDrawer() {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 36, scale: 0.96 }}
             transition={SPRING_DIALOG}
-            className="w-[440px] max-w-[calc(100vw-32px)] max-h-[600px] rounded-[28px] flex flex-col overflow-hidden adaptive-transition pt-5 pb-3 px-2"
+            className="w-[440px] max-w-[calc(100vw-32px)] h-[min(600px,calc(100vh-48px))] rounded-[28px] flex flex-col overflow-hidden adaptive-transition pt-5 pb-3 px-2"
         style={{
           backgroundColor: fullPlayerOpen
             ? "color-mix(in srgb, var(--surface-1) 94%, var(--accent) 6%)"
@@ -751,7 +763,7 @@ export function QueueDrawer() {
 
         {/* List */}
         <div className="relative mt-2 flex-1 min-h-0 flex flex-col">
-          <div ref={queueScrollRef} className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-2 space-y-0.5">
+          <div ref={handleQueueScrollRef} className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-2 pb-4 space-y-0.5">
           {total === 0 ? (
             <div
               className="h-40 flex items-center justify-center text-sm"
