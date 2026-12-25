@@ -1,3 +1,4 @@
+import { WindowControls } from "./components/WindowControls";
 import { listen } from "@tauri-apps/api/event";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
