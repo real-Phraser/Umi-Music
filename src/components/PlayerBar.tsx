@@ -230,7 +230,7 @@ function PlayerBarProgress({
         value={progress}
         enabled={hasTrack && duration > 0}
         label="Playback position"
-        className="flex-1"
+        className="flex-1 !h-5"
         formatTooltip={(f) => formatDuration(Math.round(f * duration))}
         onPreview={setSeekPreview}
         onCommit={(f) => {

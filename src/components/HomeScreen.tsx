@@ -359,16 +359,16 @@ function ShelfCard({
 
         {isPinned && (
           <span
-            className="absolute left-0 top-0 w-6 h-6 rounded-full flex items-center justify-center shadow-sm pointer-events-none"
+            className="absolute left-0 top-0 w-6 h-6 rounded-full grid place-items-center leading-none pointer-events-none"
             style={{
               backgroundColor: "var(--accent-container)",
               color: "var(--accent)",
-              border: "1px solid var(--outline)",
+              boxShadow: "inset 0 0 0 1px var(--outline), 0 1px 3px rgba(0,0,0,0.22)",
             }}
             title="Pinned"
             aria-label="Pinned"
           >
-            <Icon name="pin" size={13} />
+            <Icon name="pin" size={14} className="block shrink-0" />
           </span>
         )}
 
@@ -969,7 +969,7 @@ export function HomeScreen({ onBack }: HomeScreenProps) {
           {!localQuery.trim() && continuationTrack && (
             <section
               onAnimationEnd={continueEntrance.onAnimationEnd}
-              className={`m3-card w-full rounded-[24px] p-5 flex items-center gap-[18px] adaptive-transition shrink-0 ${continueEntrance.className}`}
+              className={`w-full rounded-[24px] p-5 flex items-center gap-[18px] adaptive-transition shrink-0 ${continueEntrance.className}`}
               style={{
                 background:
                   "linear-gradient(90deg, color-mix(in srgb, var(--accent) 11%, var(--surface-1)) 0%, var(--surface-1) 100%)",
