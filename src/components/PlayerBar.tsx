@@ -571,7 +571,6 @@ export function PlayerBar() {
             <PlayerBarProgress
               duration={duration}
               hasTrack={Boolean(track)}
-              isPlaying={isPlaying}
             />
           </div>
 
