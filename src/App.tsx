@@ -1,3 +1,6 @@
+import { M3NavigationBar } from "./components/material/M3NavigationBar";
+import { MaterialPlayerPanel } from "./components/material/MaterialPlayerPanel";
+import { useUiStyle } from "./theme/uiStyle";
 import { WindowControls } from "./components/WindowControls";
 import { listen } from "@tauri-apps/api/event";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
@@ -340,6 +343,9 @@ function MainWindow() {
     setFullPlayerTab,
   ]);
 
+  const uiStyle = useUiStyle();
+  const isMaterial = uiStyle === "material";
+
   return (
     <ThemeProvider>
       <div
@@ -395,13 +401,23 @@ function MainWindow() {
           </div>
         </header>
 
-        {/* Main Body: Left Sidebar + Content Column (LibraryPanel.kt lines 369-385) */}
+        {/* Main Body: Layout switches cleanly between Default & Google Material */}
         <div className="flex-1 min-h-0 flex">
-          <Sidebar />
+          {!isMaterial && <Sidebar />}
 
-          <main className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden pl-6 pr-7 pt-2">
-            {/* Compact horizontal chip strip on narrow viewports (LibraryPanel.kt lines 386-430) */}
-            <div className="flex md:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5 shrink-0">
+          <main
+            className={`flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden pt-2 ${
+              isMaterial ? "pl-6 pr-4" : "pl-6 pr-7"
+            }`}
+          >
+            {isMaterial && <M3NavigationBar />}
+
+            {/* Compact horizontal chip strip on narrow viewports (Default layout only) */}
+            <div
+              className={`${
+                isMaterial ? "hidden" : "flex md:hidden"
+              } items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5 shrink-0`}
+            >
               {SIDEBAR_NAV_ITEMS.map((item) => {
                 const selected =
                   item.nav === "home"
@@ -454,9 +470,11 @@ function MainWindow() {
               )}
             </div>
           </main>
+
+          {isMaterial && <MaterialPlayerPanel />}
         </div>
 
-        <PlayerBar />
+        {!isMaterial && <PlayerBar />}
         <QueueDrawer />
         <FullPlayer />
 

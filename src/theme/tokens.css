@@ -524,3 +524,24 @@ input[type="range"].umimuko-slider:hover::-webkit-slider-thumb {
 .umi-style-shimmer {
   animation: umi-style-shimmer 2.8s ease-in-out infinite;
 }
+
+/* M3 Expressive wavy linear progress travel (adapted from expressive-react) */
+@keyframes umi-md-wave-travel {
+  from {
+    mask-position: 0 center;
+    -webkit-mask-position: 0 center;
+  }
+  to {
+    mask-position: var(--md-wavelength, 36px) center;
+    -webkit-mask-position: var(--md-wavelength, 36px) center;
+  }
+}
+
+.umi-md-wave-travel {
+  animation: umi-md-wave-travel 1.1s linear infinite;
+}
+
+/* Remove extra bottom bar clearance when Google Material right player is active */
+:root[data-ui-style="material"] main .overflow-y-auto.pb-28 {
+  padding-bottom: 1.5rem;
+}
