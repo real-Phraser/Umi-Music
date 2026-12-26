@@ -675,7 +675,6 @@ export function FullPlayer() {
   const isPlaying = status === "playing";
   const duration = playbackDurationMs || track?.durationMs || 0;
   const effectiveVolume = muted ? 0 : volume;
-  const volumePct = Math.round(effectiveVolume * 100);
   const coverUrl = resolveArtworkUrl(track?.artworkPath);
   const artistDisplay = track
     ? ArtistNames.format(track.artist, "Unknown artist")
