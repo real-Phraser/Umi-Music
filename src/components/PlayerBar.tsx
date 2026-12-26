@@ -474,7 +474,7 @@ export function PlayerBar() {
               <button
                 type="button"
                 onClick={() => void toggleShuffle()}
-                className="m3-icon-btn relative w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+                className="m3-icon-btn relative w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
                 style={{
                   color: shuffle ? "var(--bar-accent)" : "var(--bar-content)",
                 }}
@@ -496,7 +496,7 @@ export function PlayerBar() {
               <button
                 type="button"
                 onClick={() => void prevTrack()}
-                className="m3-icon-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+                className="m3-icon-btn w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
                 style={{ color: "var(--bar-content)" }}
                 aria-label="Previous track"
                 title="Previous track"
@@ -508,7 +508,7 @@ export function PlayerBar() {
                 type="button"
                 disabled={!track}
                 onClick={() => void togglePlayPause()}
-                className="relative overflow-hidden w-12 h-12 rounded-full flex items-center justify-center shadow-md transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40 cursor-pointer"
+                className="relative overflow-hidden w-9 h-9 mx-0.5 rounded-full flex items-center justify-center shadow-sm transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40 cursor-pointer"
                 style={{
                   backgroundColor: "var(--accent)",
                   color: "var(--on-accent)",
@@ -530,7 +530,7 @@ export function PlayerBar() {
               <button
                 type="button"
                 onClick={() => void nextTrack()}
-                className="m3-icon-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+                className="m3-icon-btn w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
                 style={{ color: "var(--bar-content)" }}
                 aria-label="Next track"
                 title="Next track"
@@ -541,7 +541,7 @@ export function PlayerBar() {
               <button
                 type="button"
                 onClick={() => void cycleRepeat()}
-                className="m3-icon-btn relative w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+                className="m3-icon-btn relative w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
                 style={{
                   color:
                     repeat !== "off"

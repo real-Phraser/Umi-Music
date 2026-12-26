@@ -40,9 +40,12 @@ describe("computeSmoothPositionMs regression", () => {
 
 describe("PlayerBar & WindowControls SSR regression", () => {
   it("renders full pill PlayerBar with em dash and equal 50/50 metadata wrappers", () => {
-    usePlayerStore.setState({
+    const prevInitial = usePlayerStore.getInitialState;
+    const prevState = usePlayerStore.getState();
+    const nextState = {
+      ...prevState,
       playback: {
-        ...usePlayerStore.getState().playback,
+        ...prevState.playback,
         currentTrack: {
           id: "t1",
           title: "After All These Years With A Very Long Title",
@@ -65,12 +68,21 @@ describe("PlayerBar & WindowControls SSR regression", () => {
           albumArtist: "",
         },
       },
-    });
-    const html = renderToStaticMarkup(<PlayerBar />);
+    };
+    usePlayerStore.setState(nextState);
+    usePlayerStore.getInitialState = () => nextState;
+    let html = "";
+    try {
+      html = renderToStaticMarkup(<PlayerBar />);
+    } finally {
+      usePlayerStore.getInitialState = prevInitial;
+      usePlayerStore.setState(prevState);
+    }
     expect(html).toContain("rounded-full");
     expect(html).toContain("—");
     expect(html).toContain("max-w-[calc(50%-10px)]");
     expect(html).toContain("shrink-0");
+    expect(html).toContain("w-9 h-9 mx-0.5");
   });
 
   it("renders WindowControls safely outside Tauri runtime", () => {
