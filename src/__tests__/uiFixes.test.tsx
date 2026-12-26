@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { BouncingText, computeBounceOffset } from "../components/BouncingText";
+import { PlayerBar, computeSmoothPositionMs } from "../components/PlayerBar";
+import { WindowControls } from "../components/WindowControls";
+import { usePlayerStore } from "../store/usePlayerStore";
+
+describe("BouncingText regression", () => {
+  it("keeps button/span unshrunk and overflow-visible so scrolling reveals full text", () => {
+    const btnHtml = renderToStaticMarkup(
+      <BouncingText text="Very Long Track Name That Must Scroll" onClick={() => {}} />
+    );
+    expect(btnHtml).toContain("shrink-0");
+    expect(btnHtml).toContain("max-w-none");
+    expect(btnHtml).toContain("overflow-visible");
+
+    const spanHtml = renderToStaticMarkup(
+      <BouncingText text="Very Long Artist Name" enabled={false} />
+    );
+    expect(spanHtml).toContain("shrink-0");
+    expect(spanHtml).toContain("overflow-visible");
+  });
+
+  it("computes bounce offsets accurately across pause and slide phases", () => {
+    expect(computeBounceOffset(0, 0)).toBe(0);
+    expect(computeBounceOffset(500, 100)).toBe(0);
+    expect(computeBounceOffset(1400 + 2083, 100)).toBeGreaterThan(40);
+    expect(computeBounceOffset(1400 + 4167 + 200, 100)).toBeCloseTo(100, 1);
+  });
+});
+
+describe("computeSmoothPositionMs regression", () => {
+  it("stays fixed when paused and advances by playbackRate when playing", () => {
+    expect(computeSmoothPositionMs(5000, 500, 1.5, 60000, false)).toBe(5000);
+    expect(computeSmoothPositionMs(5000, 400, 1.0, 60000, true)).toBe(5400);
+    expect(computeSmoothPositionMs(5000, 400, 1.5, 60000, true)).toBe(5600);
+    expect(computeSmoothPositionMs(59800, 500, 1.0, 60000, true)).toBe(60000);
+  });
+});
+
+describe("PlayerBar & WindowControls SSR regression", () => {
+  it("renders full pill PlayerBar with em dash and equal 50/50 metadata wrappers", () => {
+    usePlayerStore.setState({
+      playback: {
+        ...usePlayerStore.getState().playback,
+        currentTrack: {
+          id: "t1",
+          title: "After All These Years With A Very Long Title",
+          artist: "Artist With A Long Name",
+          album: "Album With A Long Name",
+          path: "/music/t1.mp3",
+          durationMs: 180000,
+          artworkPath: null,
+          accentColor: null,
+          liked: false,
+          playCount: 0,
+          skipCount: 0,
+          addedAt: 0,
+          lastPlayedAt: null,
+          fileSize: 0,
+          modifiedAt: 0,
+          genre: "",
+          year: null,
+          trackNum: null,
+          discNum: null,
+          albumArtist: "",
+        },
+      },
+    });
+    const html = renderToStaticMarkup(<PlayerBar />);
+    expect(html).toContain("rounded-full");
+    expect(html).toContain("—");
+    expect(html).toContain("max-w-[calc(50%-10px)]");
+    expect(html).toContain("shrink-0");
+  });
+
+  it("renders WindowControls safely outside Tauri runtime", () => {
+    expect(renderToStaticMarkup(<WindowControls />)).toBe("");
+  });
+});

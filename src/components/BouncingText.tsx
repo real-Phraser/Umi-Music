@@ -91,7 +91,9 @@ export function BouncingText({
     };
 
     const measure = () => {
-      const overflow = Math.max(0, inner.scrollWidth - container.clientWidth);
+      const innerWidth = Math.max(inner.scrollWidth, inner.offsetWidth);
+      const rawOverflow = Math.max(0, innerWidth - container.clientWidth);
+      const overflow = rawOverflow > 1 ? rawOverflow + 6 : 0;
       currentOverflow = overflow;
       container.style.justifyContent = centered && overflow <= 1 ? "center" : "flex-start";
       stopAnimation();
@@ -147,7 +149,7 @@ export function BouncingText({
             e.stopPropagation();
             onClick?.();
           }}
-          className={`inline-block whitespace-nowrap bg-transparent border-0 p-0 text-left cursor-pointer hover:underline focus-visible:underline outline-none ${className}`}
+          className={`inline-block shrink-0 max-w-none overflow-visible whitespace-nowrap bg-transparent border-0 p-0 text-left cursor-pointer hover:underline focus-visible:underline outline-none ${className}`}
           style={style}
         >
           {text}
@@ -157,7 +159,7 @@ export function BouncingText({
           ref={(el) => {
             innerRef.current = el;
           }}
-          className={`inline-block whitespace-nowrap ${className}`}
+          className={`inline-block shrink-0 max-w-none overflow-visible whitespace-nowrap ${className}`}
           style={style}
         >
           {text}

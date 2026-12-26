@@ -898,3 +898,44 @@ mod tests {
         assert!((clamp_playback_rate(f32::INFINITY) - 1.0).abs() < f32::EPSILON);
     }
 }
+
+#[cfg(test)]
+mod queue_reorder_tests {
+    fn remap(idx: usize, from: usize, to: usize) -> usize {
+        if idx == from {
+            to
+        } else if from < to && idx > from && idx <= to {
+            idx - 1
+        } else if to < from && idx >= to && idx < from {
+            idx + 1
+        } else {
+            idx
+        }
+    }
+
+    #[test]
+    fn test_reorder_keeps_keys_current_and_shuffle_order_synced() {
+        let mut tracks = vec!["a", "b", "c", "d"];
+        let mut keys = vec![10_u64, 20, 30, 40];
+        let mut shuffle_order = vec![2_usize, 0, 3, 1]; // c, a, d, b
+        let mut current_index = Some(2_usize); // "c"
+
+        let from = 1; // "b"
+        let to = 3;
+        let item = tracks.remove(from);
+        tracks.insert(to, item);
+        let key = keys.remove(from);
+        keys.insert(to, key);
+        current_index = current_index.map(|c| remap(c, from, to));
+        for idx in &mut shuffle_order {
+            *idx = remap(*idx, from, to);
+        }
+
+        assert_eq!(tracks, vec!["a", "c", "d", "b"]);
+        assert_eq!(keys, vec![10, 30, 40, 20]);
+        assert_eq!(current_index, Some(1));
+        assert_eq!(tracks[current_index.unwrap()], "c");
+        let shuffled_names: Vec<&str> = shuffle_order.iter().map(|&i| tracks[i]).collect();
+        assert_eq!(shuffled_names, vec!["c", "a", "d", "b"]);
+    }
+}

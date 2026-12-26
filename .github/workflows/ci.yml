@@ -59,9 +59,10 @@ jobs:
       - name: Generate app icons
         run: npx tauri icon src-tauri/icons/icon-source.png
 
-      - name: Typecheck and build frontend
+      - name: Typecheck, test, and build frontend
         run: |
           npm run typecheck
+          npx vitest run
           npm run build
 
       - name: Run Rust tests

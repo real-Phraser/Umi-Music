@@ -4,6 +4,7 @@ import { SPRING_ICON } from "../motion/presets";
 import { motion } from "../motion/react";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { usePlayerStore } from "../store/usePlayerStore";
+import { useSettingsStore } from "../store/useSettingsStore";
 import { formatDuration } from "../utils/format";
 import { ArtistNames, LibraryIndex } from "../utils/libraryIndex";
 import { Artwork } from "./Artwork";
@@ -158,7 +159,7 @@ function CompactProgress({
           <div
             className="absolute bottom-full mb-2.5 px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums whitespace-nowrap pointer-events-none shadow-lg z-40"
             style={{
-              left: `${(Math.min(0.96, Math.max(0.04, tooltipFraction)) * 100).toFixed(2)}%`,
+              left: `${(Math.min(0.94, Math.max(0.06, tooltipFraction)) * 100).toFixed(2)}%`,
               transform: "translateX(-50%)",
               backgroundColor: "var(--surface-3)",
               color: "var(--text-primary)",

@@ -87,7 +87,7 @@ export function WindowControls() {
           opacity: open ? 1 : 0,
         }}
       >
-        <div className="overflow-hidden flex items-center gap-0.5 pr-1">
+        <div className={`overflow-hidden min-w-0 flex items-center transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? "gap-0.5 pr-1" : "gap-0 pr-0"}`}>
           <button
             type="button"
             tabIndex={open ? 0 : -1}
@@ -175,7 +175,7 @@ export function WindowControls() {
             open ? "opacity-100 scale-100" : "opacity-0 scale-75"
           }`}
         >
-          <path d="M10 3.5L5.5 8l4.5 4.5" />
+          <path d="M6 3.5L10.5 8L6 12.5" />
         </svg>
       </button>
     </div>
