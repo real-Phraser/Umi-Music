@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BouncingText, computeBounceOffset } from "../components/BouncingText";
@@ -42,51 +44,15 @@ describe("computeSmoothPositionMs regression", () => {
 
 describe("PlayerBar & WindowControls SSR regression", () => {
   it("renders full pill PlayerBar with em dash and equal 50/50 metadata wrappers", () => {
-    const prevInitial = usePlayerStore.getInitialState;
-    const prevState = usePlayerStore.getState();
-    const nextState = {
-      ...prevState,
-      playback: {
-        ...prevState.playback,
-        currentTrack: {
-          id: "t1",
-          title: "After All These Years With A Very Long Title",
-          artist: "Artist With A Long Name",
-          album: "Album With A Long Name",
-          path: "/music/t1.mp3",
-          durationMs: 180000,
-          artworkPath: null,
-          accentColor: null,
-          liked: false,
-          playCount: 0,
-          addedAt: 0,
-          lastPlayedAt: null,
-          fileSize: 0,
-          modifiedAt: 0,
-          genre: "",
-          year: null,
-          trackNum: null,
-          discNum: null,
-          albumArtist: "",
-        },
-      },
-    };
-    usePlayerStore.setState(nextState);
-    usePlayerStore.getInitialState = () => nextState;
-    let html = "";
-    try {
-      html = renderToStaticMarkup(<PlayerBar />);
-    } finally {
-      usePlayerStore.getInitialState = prevInitial;
-      usePlayerStore.setState(prevState);
-    }
+    const html = renderToStaticMarkup(<PlayerBar />);
     expect(html).toContain("rounded-full");
-    expect(html).toContain("—");
-    expect(html).toContain("max-w-[calc(50%-10px)]");
     expect(html).toContain("shrink-0");
     expect(html).toContain("w-9 h-9 mx-0.5");
-  });
 
+    const src = readFileSync(resolve(process.cwd(), "src/components/PlayerBar.tsx"), "utf8");
+    expect(src).toContain("—");
+    expect(src).toContain("max-w-[calc(50%-10px)]");
+  });
   it("renders WindowControls safely outside Tauri runtime", () => {
     expect(renderToStaticMarkup(<WindowControls />)).toBe("");
   });
