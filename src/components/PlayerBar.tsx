@@ -181,50 +181,79 @@ function formatSleepRemaining(remainingMs: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
+export function computeSmoothPositionMs(
+  lastPosMs: number,
+  elapsedMs: number,
+  playbackRate: number,
+  durationMs: number,
+  isPlaying: boolean
+): number {
+  const base = Math.max(0, lastPosMs);
+  if (!isPlaying || elapsedMs <= 0) {
+    return durationMs > 0 ? Math.min(durationMs, base) : base;
+  }
+  const safeRate = Math.min(4, Math.max(0.25, playbackRate || 1));
+  const next = base + Math.min(elapsedMs, 2000) * safeRate;
+  return durationMs > 0 ? Math.min(durationMs, next) : next;
+}
+
 function PlayerBarProgress({
   duration,
   hasTrack,
-  isPlaying,
 }: {
   duration: number;
   hasTrack: boolean;
-  isPlaying: boolean;
 }) {
   const positionMs = usePlayerStore((s) => s.playback.positionMs);
+  const status = usePlayerStore((s) => s.playback.status);
+  const playbackRate = useSettingsStore((s) => s.playbackRate);
   const seek = usePlayerStore((s) => s.seek);
   const [seekPreview, setSeekPreview] = useState<number | null>(null);
   const [smoothMs, setSmoothMs] = useState(positionMs);
-  const anchorRef = useRef({ ms: positionMs, at: performance.now() });
+
+  const anchorPosRef = useRef(positionMs);
+  const anchorTsRef = useRef(0);
+  const rateRef = useRef(playbackRate);
+  rateRef.current = playbackRate;
+  const durationRef = useRef(duration);
+  durationRef.current = duration;
 
   useEffect(() => {
-    anchorRef.current = { ms: positionMs, at: performance.now() };
-    setSmoothMs(positionMs);
-  }, [positionMs, isPlaying]);
-
-  useEffect(() => {
-    if (!isPlaying || !hasTrack || duration <= 0 || seekPreview !== null) {
+    anchorPosRef.current = positionMs;
+    anchorTsRef.current = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (status !== "playing") {
+      setSmoothMs(positionMs);
       return;
     }
+    setSmoothMs((prev) => (Math.abs(prev - positionMs) > 350 ? positionMs : prev));
+  }, [positionMs, status]);
+
+  useEffect(() => {
+    if (status !== "playing" || !hasTrack) return;
     let rafId = 0;
-    const tick = () => {
-      const elapsed = performance.now() - anchorRef.current.at;
-      const next = Math.min(duration, anchorRef.current.ms + Math.max(0, elapsed));
+    const tick = (now: number) => {
+      const next = computeSmoothPositionMs(
+        anchorPosRef.current,
+        now - anchorTsRef.current,
+        rateRef.current,
+        durationRef.current,
+        true
+      );
       setSmoothMs(next);
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, hasTrack, duration, seekPreview]);
+  }, [status, hasTrack]);
 
-  const displayTimeMs =
-    seekPreview !== null ? Math.round(seekPreview * duration) : smoothMs;
+  const effectiveMs = seekPreview !== null ? Math.round(seekPreview * duration) : smoothMs;
   const progress =
-    duration > 0 ? Math.max(0, Math.min(1, displayTimeMs / duration)) : 0;
+    duration > 0 ? Math.max(0, Math.min(1, effectiveMs / duration)) : 0;
 
   return (
     <div className="w-full flex items-center gap-2">
       <span className="text-[11px] leading-[16px] tabular-nums w-[38px] text-right shrink-0">
-        {formatDuration(displayTimeMs)}
+        {formatDuration(effectiveMs)}
       </span>
       <CompactProgress
         value={progress}
@@ -234,10 +263,11 @@ function PlayerBarProgress({
         formatTooltip={(f) => formatDuration(Math.round(f * duration))}
         onPreview={setSeekPreview}
         onCommit={(f) => {
-          const targetMs = Math.round(f * duration);
-          anchorRef.current = { ms: targetMs, at: performance.now() };
-          setSmoothMs(targetMs);
-          void seek(targetMs);
+          const target = Math.round(f * duration);
+          anchorPosRef.current = target;
+          anchorTsRef.current = typeof performance !== "undefined" ? performance.now() : Date.now();
+          setSmoothMs(target);
+          void seek(target);
         }}
       />
       <span className="text-[11px] leading-[16px] tabular-nums w-[38px] shrink-0">

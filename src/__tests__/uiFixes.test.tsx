@@ -54,7 +54,6 @@ describe("PlayerBar & WindowControls SSR regression", () => {
           accentColor: null,
           liked: false,
           playCount: 0,
-          skipCount: 0,
           addedAt: 0,
           lastPlayedAt: null,
           fileSize: 0,
