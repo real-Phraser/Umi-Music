@@ -19,13 +19,15 @@ import { Icon, type IconName } from "../Icon";
 import { getAgentationEnabled, setAgentationEnabled } from "../DevAgentation";
 import { getStartupIntroEnabled, setStartupIntroEnabled } from "../StartupIntro";
 import { getShowRomanizedPref, setShowRomanizedPref } from "../lyrics/SpicyLyricsView";
+import { StylePicker } from "../StylePicker";
 import { KeybindingsTab } from "./KeybindingsTab";
 
 const SETTINGS_TABS: Array<{ id: SettingsTabId; title: string; icon: IconName }> = [
   { id: "audio", title: "Audio Engine", icon: "levels" },
   { id: "library", title: "Library & Folders", icon: "folder" },
   { id: "lyrics", title: "Lyrics", icon: "lyrics" },
-  { id: "appearance", title: "Appearance & System", icon: "settings" },
+  { id: "appearance", title: "Appearance", icon: "palette" },
+  { id: "system", title: "System", icon: "settings" },
   { id: "keybindings", title: "Keybindings", icon: "keyboard" },
   { id: "stats", title: "Listening Stats", icon: "queue" },
   { id: "about", title: "About & Credits", icon: "info" },
@@ -868,6 +870,10 @@ export function SettingsDialog() {
 
             {activeTab === "appearance" && (
               <>
+                <StylePicker />
+
+                <div className="h-px" style={{ backgroundColor: "var(--outline)" }} />
+
                 <div className="text-base font-bold">Curated Color Themes</div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -928,8 +934,12 @@ export function SettingsDialog() {
                   })}
                 </div>
 
-                <div className="h-px" style={{ backgroundColor: "var(--outline)" }} />
+                              </>
+            )}
 
+            {activeTab === "system" && (
+              <>
+                <div className="text-base font-bold">Startup &amp; Motion</div>
 
                 <div className="flex items-center justify-between gap-4">
                   <div>

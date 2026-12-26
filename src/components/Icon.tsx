@@ -51,6 +51,7 @@ export type IconName =
   | "music"
   | "muted"
   | "next"
+  | "palette"
   | "pause"
   | "pin"
   | "play"

@@ -463,3 +463,64 @@ input[type="range"].umimuko-slider:hover::-webkit-slider-thumb {
 :root[data-reduce-motion="true"] .m3-ripple-wave {
   display: none !important;
 }
+
+/* Animated SVG previews in Appearance -> Interface Style */
+@keyframes umi-style-ring {
+  0% {
+    stroke-dashoffset: 84;
+  }
+  50% {
+    stroke-dashoffset: 18;
+  }
+  100% {
+    stroke-dashoffset: 84;
+  }
+}
+
+@keyframes umi-style-bar {
+  0% {
+    transform: scaleX(0.28);
+  }
+  50% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0.28);
+  }
+}
+
+@keyframes umi-style-pill {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes umi-style-shimmer {
+  0%, 100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.umi-style-ring {
+  animation: umi-style-ring 3.2s ease-in-out infinite;
+}
+
+.umi-style-bar {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: umi-style-bar 3.4s ease-in-out infinite;
+}
+
+.umi-style-pill {
+  animation: umi-style-pill 2.6s ease-in-out infinite;
+}
+
+.umi-style-shimmer {
+  animation: umi-style-shimmer 2.8s ease-in-out infinite;
+}

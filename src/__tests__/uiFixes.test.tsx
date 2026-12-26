@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BouncingText, computeBounceOffset } from "../components/BouncingText";
 import { PlayerBar, computeSmoothPositionMs } from "../components/PlayerBar";
+import { Icon } from "../components/Icon";
+import { StylePicker } from "../components/StylePicker";
 import { WindowControls } from "../components/WindowControls";
 import { usePlayerStore } from "../store/usePlayerStore";
 
@@ -87,5 +89,22 @@ describe("PlayerBar & WindowControls SSR regression", () => {
 
   it("renders WindowControls safely outside Tauri runtime", () => {
     expect(renderToStaticMarkup(<WindowControls />)).toBe("");
+  });
+});
+
+describe("Appearance StylePicker & local palette icon", () => {
+  it("renders local Google Material palette icon", () => {
+    const html = renderToStaticMarkup(<Icon name="palette" size={20} />);
+    expect(html).toContain('data-icon="palette"');
+    expect(html).toContain("<path");
+  });
+
+  it("renders all 3 interface style cards with animated SVG previews", () => {
+    const html = renderToStaticMarkup(<StylePicker />);
+    expect(html).toContain("Default");
+    expect(html).toContain("Google Material");
+    expect(html).toContain("Neo Classic");
+    expect(html).toContain("umi-style-ring");
+    expect(html).toContain("umi-style-shimmer");
   });
 });
