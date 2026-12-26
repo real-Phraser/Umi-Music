@@ -1,13 +1,11 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import playerBarSource from "../components/PlayerBar.tsx?raw";
 import { BouncingText, computeBounceOffset } from "../components/BouncingText";
-import { PlayerBar, computeSmoothPositionMs } from "../components/PlayerBar";
 import { Icon } from "../components/Icon";
+import { PlayerBar, computeSmoothPositionMs } from "../components/PlayerBar";
 import { StylePicker } from "../components/StylePicker";
 import { WindowControls } from "../components/WindowControls";
-import { usePlayerStore } from "../store/usePlayerStore";
 
 describe("BouncingText regression", () => {
   it("keeps button/span unshrunk and overflow-visible so scrolling reveals full text", () => {
@@ -49,10 +47,10 @@ describe("PlayerBar & WindowControls SSR regression", () => {
     expect(html).toContain("shrink-0");
     expect(html).toContain("w-9 h-9 mx-0.5");
 
-    const src = readFileSync(resolve(process.cwd(), "src/components/PlayerBar.tsx"), "utf8");
-    expect(src).toContain("—");
-    expect(src).toContain("max-w-[calc(50%-10px)]");
+    expect(playerBarSource).toContain("—");
+    expect(playerBarSource).toContain("max-w-[calc(50%-10px)]");
   });
+
   it("renders WindowControls safely outside Tauri runtime", () => {
     expect(renderToStaticMarkup(<WindowControls />)).toBe("");
   });
