@@ -542,6 +542,18 @@ export function QueueDrawer() {
   const headerMenuEntries = useMemo<ContextMenuEntry[]>(
     () => [
       {
+        id: "jump-current",
+        label: "Jump to current track",
+        icon: "levels",
+        disabled: nowSectionVirtualIndex === null,
+        onSelect: () => {
+          if (nowSectionVirtualIndex !== null) {
+            virtualQueue.scrollToIndex(nowSectionVirtualIndex);
+          }
+        },
+      },
+      { type: "divider", id: "div-jump" },
+      {
         id: "clear-played",
         label: "Clear played",
         icon: "remove",
@@ -560,7 +572,7 @@ export function QueueDrawer() {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [hasPlayedTracks, total, displayOrder, displayCurrentPos]
+    [nowSectionVirtualIndex, hasPlayedTracks, total, displayOrder, displayCurrentPos]
   );
 
   const renderRow = (track: Track, queueIdx: number, displayPos: number) => {

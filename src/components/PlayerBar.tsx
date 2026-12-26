@@ -8,7 +8,6 @@ import { formatDuration } from "../utils/format";
 import { ArtistNames, LibraryIndex } from "../utils/libraryIndex";
 import { Artwork } from "./Artwork";
 import { BouncingText } from "./BouncingText";
-import { HoverLinkText } from "./HoverLinkText";
 import { Icon } from "./Icon";
 
 function CompactProgress({
@@ -230,7 +229,7 @@ function PlayerBarProgress({
         value={progress}
         enabled={hasTrack && duration > 0}
         label="Playback position"
-        className="flex-1 !h-5"
+        className="flex-1 !h-4"
         formatTooltip={(f) => formatDuration(Math.round(f * duration))}
         onPreview={setSeekPreview}
         onCommit={(f) => {
@@ -328,22 +327,22 @@ export function PlayerBar() {
       )}
 
       <footer
-        className={`mx-auto max-w-[1440px] rounded-[22px] px-3.5 py-1 adaptive-transition select-none ${
+        className={`mx-auto max-w-[1440px] rounded-full px-5 py-1 adaptive-transition select-none ${
           miniPlayerOpen ? "pointer-events-none" : "pointer-events-auto"
         }`}
         style={{
-          backgroundColor: "color-mix(in srgb, var(--surface-2) 90%, transparent)",
-          backdropFilter: "blur(18px) saturate(120%)",
-          WebkitBackdropFilter: "blur(18px) saturate(120%)",
-          border: "1px solid color-mix(in srgb, var(--outline-strong) 60%, transparent)",
-          boxShadow: "var(--shadow-elevated)",
+          backgroundColor: "var(--player-bar-bg)",
+          backdropFilter: "blur(18px)",
+          WebkitBackdropFilter: "blur(18px)",
+          border: "1px solid color-mix(in srgb, var(--outline) 45%, transparent)",
+          boxShadow: "0 10px 28px rgba(0, 0, 0, 0.24)",
           color: "var(--bar-content)",
         }}
       >
         <div className="h-[64px] w-full flex items-center gap-3.5">
           {/* Left: Artwork + Title + Artist · Album */}
           <div className="flex-1 min-w-0 flex items-center gap-3">
-            <div className="flex items-center gap-3 min-w-0 text-left">
+            <div className="flex items-center gap-3 min-w-0 flex-1 text-left">
               <button
                 type="button"
                 onClick={() => {
@@ -382,47 +381,51 @@ export function PlayerBar() {
                 >
                   {track ? (
                     <>
-                      <HoverLinkText
-                        text={ArtistNames.format(track.artist, "Unknown artist")}
-                        enabled={Boolean(track.artist)}
-                        onClick={() => {
-                          const firstArtist =
-                            ArtistNames.split(track.artist)[0] ?? track.artist;
-                          setSearchQuery("");
-                          drillInto({
-                            activeNav: "library",
-                            libraryTab: "artists",
-                            selectedFilter: {
-                              kind: "artist",
-                              value: ArtistNames.key(firstArtist || "Unknown artist"),
-                            },
-                          });
-                        }}
-                        className={track.album ? "min-w-0 max-w-[calc(50%-8px)]" : "min-w-0"}
-                      />
+                      <div className={track.album ? "min-w-0 max-w-[calc(50%-10px)]" : "min-w-0 flex-1"}>
+                        <BouncingText
+                          text={ArtistNames.format(track.artist, "Unknown artist")}
+                          enabled={Boolean(track.artist)}
+                          onClick={() => {
+                            const firstArtist =
+                              ArtistNames.split(track.artist)[0] ?? track.artist;
+                            setSearchQuery("");
+                            drillInto({
+                              activeNav: "library",
+                              libraryTab: "artists",
+                              selectedFilter: {
+                                kind: "artist",
+                                value: ArtistNames.key(firstArtist || "Unknown artist"),
+                              },
+                            });
+                          }}
+                          className="text-[11px] leading-[16px] font-normal"
+                        />
+                      </div>
                       {track.album && (
                         <>
-                          <span className="mx-1.5 opacity-62 shrink-0">·</span>
-                          <HoverLinkText
-                            text={track.album}
-                            enabled
-                            onClick={() => {
-                              const matched = LibraryIndex.albums(
-                                useLibraryStore.getState().tracks
-                              ).find(
-                                (a) => ArtistNames.key(a.title) === ArtistNames.key(track.album)
-                              );
-                              const albumId = matched ? matched.id : track.album;
-                              setSearchQuery("");
-                              drillInto({
-                                activeNav: "library",
-                                libraryTab: "albums",
-                                selectedAlbumId: albumId,
-                                selectedFilter: { kind: "album", value: albumId },
-                              });
-                            }}
-                            className="min-w-0 max-w-[calc(50%-8px)] opacity-62"
-                          />
+                          <span className="mx-1.5 opacity-62 shrink-0">—</span>
+                          <div className="min-w-0 max-w-[calc(50%-10px)] opacity-62">
+                            <BouncingText
+                              text={track.album}
+                              enabled
+                              onClick={() => {
+                                const matched = LibraryIndex.albums(
+                                  useLibraryStore.getState().tracks
+                                ).find(
+                                  (a) => ArtistNames.key(a.title) === ArtistNames.key(track.album)
+                                );
+                                const albumId = matched ? matched.id : track.album;
+                                setSearchQuery("");
+                                drillInto({
+                                  activeNav: "library",
+                                  libraryTab: "albums",
+                                  selectedAlbumId: albumId,
+                                  selectedFilter: { kind: "album", value: albumId },
+                                });
+                              }}
+                              className="text-[11px] leading-[16px] font-normal"
+                            />
+                          </div>
                         </>
                       )}
                     </>

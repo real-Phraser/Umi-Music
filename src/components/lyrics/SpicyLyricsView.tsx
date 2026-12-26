@@ -156,13 +156,14 @@ function SyllableSweepLine({
 
   return (
     <div
-      className={`w-full max-w-full break-words flex flex-wrap items-baseline ${
+      className={`w-full max-w-full min-w-0 break-words flex flex-wrap items-baseline ${
         oppositeAligned ? "justify-end" : ""
       } ${
         isBackground
           ? "text-[clamp(13px,1.4vw,17px)] leading-[clamp(18px,2vw,24px)] font-semibold"
           : "text-[clamp(18px,2.2vw,28px)] leading-[clamp(26px,3vw,36px)] tracking-[-0.3px] font-extrabold"
       }`}
+      style={{ overflowWrap: "anywhere" }}
     >
       {groups.map((group, gIdx) => {
         const env =
@@ -175,8 +176,9 @@ function SyllableSweepLine({
         return (
           <span
             key={`${group.startMs}-${gIdx}`}
-            className="inline-flex items-baseline whitespace-pre"
+            className="inline-flex flex-wrap items-baseline max-w-full min-w-0 whitespace-pre-wrap"
             style={{
+              overflowWrap: "anywhere",
               transform:
                 env > 0.001
                   ? `translate3d(0, ${lift.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`
@@ -218,7 +220,7 @@ function SyllableSweepLine({
               return (
                 <span
                   key={`${token.startMs}-${tIdx}`}
-                  className="inline-block whitespace-pre-wrap break-words max-w-full"
+                  className="inline whitespace-pre-wrap break-words max-w-full"
                   style={{
                     ...textStyle,
                     textShadow:
@@ -287,6 +289,40 @@ export function SpicyLyricsView({
     window.addEventListener("umimuko:romanized-changed", onPrefChange);
     return () => window.removeEventListener("umimuko:romanized-changed", onPrefChange);
   }, []);
+
+  // Reset scroll position and sync clock cleanly whenever the active track changes
+  useEffect(() => {
+    setUserScrolled(false);
+    setHoveredIdx(null);
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+    smoothTimeRef.current = 0;
+    latestPositionRef.current = 0;
+    pendingCorrectionRef.current = 0;
+    setInterpolatedMs(0);
+    lineRefs.current = [];
+    const container = containerRef.current;
+    if (container) {
+      isProgrammaticScrollRef.current = true;
+      container.scrollTop = 0;
+      window.setTimeout(() => {
+        isProgrammaticScrollRef.current = false;
+      }, 150);
+    }
+  }, [currentTrackId]);
+
+  // Also ensure scroll resets when new lyrics load at the beginning of a track
+  useEffect(() => {
+    if (latestPositionRef.current < 3000 && containerRef.current) {
+      isProgrammaticScrollRef.current = true;
+      containerRef.current.scrollTop = 0;
+      window.setTimeout(() => {
+        isProgrammaticScrollRef.current = false;
+      }, 120);
+    }
+  }, [lyrics]);
 
   // Sync smooth clock when coarse audio ticks arrive
   useEffect(() => {
@@ -572,7 +608,7 @@ export function SpicyLyricsView({
             isStatic || activeIndex < 0
               ? 1
               : isActive
-                ? 1.04
+                ? 1.03
                 : isHovered
                   ? 1
                   : distance === 1
@@ -655,7 +691,7 @@ export function SpicyLyricsView({
                       void seek(line.startMs);
                     }
                   }}
-                  className={`w-[92%] px-4 py-2 cursor-pointer break-words outline-none focus:outline-none focus-visible:outline-none ${
+                  className={`block w-[94%] max-w-full min-w-0 box-border overflow-hidden px-4 py-2 cursor-pointer break-words outline-none focus:outline-none focus-visible:outline-none ${
                     isOpposite ? "ml-auto text-right origin-right" : "mr-auto text-left origin-left"
                   }`}
                   style={{
@@ -684,8 +720,9 @@ export function SpicyLyricsView({
                     />
                   ) : (
                     <div
-                      className="w-full max-w-full break-words text-[clamp(18px,2.2vw,28px)] leading-[clamp(26px,3vw,36px)] tracking-[-0.3px]"
+                      className="w-full max-w-full min-w-0 break-words text-[clamp(18px,2.2vw,28px)] leading-[clamp(26px,3vw,36px)] tracking-[-0.3px]"
                       style={{
+                        overflowWrap: "anywhere",
                         fontWeight: isActive ? 800 : 700,
                         color: isStatic
                           ? onBackgroundColor

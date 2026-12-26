@@ -293,6 +293,68 @@ function FullPlayerProgressBar({
   );
 }
 
+function FullPlayerVolumeRow({
+  effectiveVolume,
+  muted,
+  accentColor,
+  trackColor,
+  iconColor,
+  textColor,
+  onToggleMute,
+  onSetVolume,
+}: {
+  effectiveVolume: number;
+  muted: boolean;
+  accentColor: string;
+  trackColor: string;
+  iconColor: string;
+  textColor: string;
+  onToggleMute: () => Promise<void>;
+  onSetVolume: (value: number) => Promise<void>;
+}) {
+  const [preview, setPreview] = useState<number | null>(null);
+  const shown = preview !== null ? preview : effectiveVolume;
+  const shownPct = Math.round(shown * 100);
+
+  return (
+    <div className="pt-1 flex items-center justify-center">
+      <div className="w-[44px] flex items-center justify-end">
+        <button
+          type="button"
+          onClick={() => void onToggleMute()}
+          className="w-8 h-8 rounded-full grid place-items-center leading-none cursor-pointer transition-colors hover:bg-white/10"
+          style={{
+            color: iconColor,
+            boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${iconColor} 28%, transparent)`,
+          }}
+          title={muted ? "Unmute" : "Mute"}
+          aria-label={muted ? "Unmute" : "Mute"}
+        >
+          <Icon name={shownPct === 0 ? "muted" : "volume"} size={17} className="block shrink-0" />
+        </button>
+      </div>
+      <div className="w-[10px]" />
+      <CompactProgress
+        value={effectiveVolume}
+        enabled
+        label="Volume"
+        accentColor={accentColor}
+        trackColor={trackColor}
+        onPreview={setPreview}
+        onCommit={(f) => void onSetVolume(f)}
+        className="w-[140px] shrink-0"
+      />
+      <div className="w-[10px]" />
+      <span
+        className="w-[44px] text-[11px] font-medium tabular-nums"
+        style={{ color: textColor }}
+      >
+        {shownPct}%
+      </span>
+    </div>
+  );
+}
+
 /** Port of CompactProgress.kt: 3px line at rest, thickens + shows thumb & timestamp preview on hover/drag. */
 function CompactProgress({
   value,
@@ -853,34 +915,16 @@ export function FullPlayer() {
       </div>
 
       {/* Centered Volume Row */}
-      <div className="pt-1 flex items-center justify-center">
-        <button
-          type="button"
-          onClick={() => void toggleMute()}
-          className="w-[44px] flex items-center justify-end cursor-pointer"
-          style={{ color: palette.onSurfaceVariant }}
-          title={muted ? "Unmute" : "Mute"}
-        >
-          <Icon name={volumePct === 0 ? "muted" : "volume"} size={18} />
-        </button>
-        <div className="w-[10px]" />
-        <CompactProgress
-          value={effectiveVolume}
-          enabled={Boolean(track) || true}
-          label="Volume"
-          accentColor={palette.fpPrimary}
-          trackColor={palette.trackBg}
-          onCommit={(f) => void setVolume(f)}
-          className="w-[140px] shrink-0"
-        />
-        <div className="w-[10px]" />
-        <span
-          className="w-[44px] text-[11px] font-medium tabular-nums"
-          style={{ color: palette.onBackground }}
-        >
-          {volumePct}%
-        </span>
-      </div>
+      <FullPlayerVolumeRow
+        effectiveVolume={effectiveVolume}
+        muted={muted}
+        accentColor={palette.fpPrimary}
+        trackColor={palette.trackBg}
+        iconColor={palette.onSurfaceVariant}
+        textColor={palette.onBackground}
+        onToggleMute={toggleMute}
+        onSetVolume={setVolume}
+      />
     </div>
   );
 

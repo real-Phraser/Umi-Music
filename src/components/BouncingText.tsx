@@ -102,7 +102,13 @@ export function BouncingText({
       }
     };
 
+    let cancelled = false;
     measure();
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!cancelled) measure();
+      });
+    }
 
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
@@ -113,6 +119,7 @@ export function BouncingText({
     }
 
     return () => {
+      cancelled = true;
       stopAnimation();
       if (ro) {
         ro.disconnect();

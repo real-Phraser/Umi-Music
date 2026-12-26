@@ -1,10 +1,11 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isTauriRuntime } from "../api/tauri";
 
 export function WindowControls() {
   const [open, setOpen] = useState(false);
   const [maximized, setMaximized] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
@@ -29,6 +30,9 @@ export function WindowControls() {
     return () => {
       cancelled = true;
       unlisten?.();
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
     };
   }, []);
 
@@ -38,95 +42,140 @@ export function WindowControls() {
 
   const win = getCurrentWindow();
 
+  const cancelClose = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const handleMouseEnter = () => {
+    cancelClose();
+    setOpen(true);
+  };
+
+  const handleMouseLeave = () => {
+    cancelClose();
+    closeTimerRef.current = window.setTimeout(() => {
+      setOpen(false);
+    }, 160);
+  };
+
   return (
     <div
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onFocus={handleMouseEnter}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          cancelClose();
           setOpen(false);
         }
       }}
-      className="h-10 rounded-full flex items-center overflow-hidden transition-[background-color,border-color,padding,box-shadow] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)]"
+      className="h-10 rounded-full inline-flex items-center p-1 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
       style={{
         backgroundColor: open ? "var(--surface-2)" : "var(--accent-container)",
-        border: open
-          ? "1px solid var(--outline-strong)"
-          : "1px solid transparent",
+        boxShadow: open ? "inset 0 0 0 1px var(--outline-strong)" : "none",
         color: open ? "var(--text-primary)" : "var(--on-accent-container)",
-        paddingLeft: open ? 4 : 0,
-        paddingRight: open ? 4 : 0,
       }}
     >
-      {/* Smoothly expanding window action buttons */}
+      {/* Smooth jitter-free grid-cols expand (left to right: Minimize | Maximize | Close) */}
       <div
-        className={`flex items-center overflow-hidden transition-[max-width,opacity,transform] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          open
-            ? "max-w-[120px] opacity-100 translate-x-0 gap-1"
-            : "max-w-0 opacity-0 translate-x-1.5 pointer-events-none"
-        }`}
+        className="grid transition-[grid-template-columns,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{
+          gridTemplateColumns: open ? "1fr" : "0fr",
+          opacity: open ? 1 : 0,
+        }}
       >
-        <button
-          type="button"
-          onClick={() => void win.minimize()}
-          aria-label="Minimize window"
-          title="Minimize"
-          className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors duration-200 hover:bg-[var(--surface-variant)] shrink-0"
-        >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-            <path d="M3 8h10" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => void win.toggleMaximize()}
-          aria-label={maximized ? "Restore window" : "Maximize window"}
-          title={maximized ? "Restore" : "Maximize"}
-          className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors duration-200 hover:bg-[var(--surface-variant)] shrink-0"
-        >
-          {maximized ? (
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-              <rect x="3" y="5" width="8" height="8" rx="1.5" />
-              <path d="M5.5 5V3.5A1.5 1.5 0 0 1 7 2h5.5A1.5 1.5 0 0 1 14 3.5V9a1.5 1.5 0 0 1-1.5 1.5H11" />
+        <div className="overflow-hidden flex items-center gap-0.5 pr-1">
+          <button
+            type="button"
+            tabIndex={open ? 0 : -1}
+            onClick={() => void win.minimize()}
+            aria-label="Minimize window"
+            title="Minimize"
+            className="w-8 h-8 rounded-full grid place-items-center leading-none cursor-pointer transition-colors duration-150 hover:bg-[var(--surface-variant)] shrink-0"
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="block">
+              <path d="M3 8h10" />
             </svg>
-          ) : (
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-              <rect x="3" y="3" width="10" height="10" rx="1.8" />
-            </svg>
-          )}
-        </button>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => void win.close()}
-          aria-label="Close window"
-          title="Close"
-          className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors duration-200 hover:bg-red-500/85 hover:text-white shrink-0"
-        >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-            <path d="M4 4l8 8M12 4l-8 8" />
-          </svg>
-        </button>
+          <button
+            type="button"
+            tabIndex={open ? 0 : -1}
+            onClick={() => void win.toggleMaximize()}
+            aria-label={maximized ? "Restore window" : "Maximize window"}
+            title={maximized ? "Restore" : "Maximize"}
+            className="w-8 h-8 rounded-full grid place-items-center leading-none cursor-pointer transition-colors duration-150 hover:bg-[var(--surface-variant)] shrink-0"
+          >
+            {maximized ? (
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" className="block">
+                <rect x="2.5" y="5.5" width="8" height="8" rx="1.5" />
+                <path d="M5.5 5.5V4a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 13.5 4v5a1.5 1.5 0 0 1-1.5 1.5h-1.5" />
+              </svg>
+            ) : (
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" className="block">
+                <rect x="3" y="3" width="10" height="10" rx="1.8" />
+              </svg>
+            )}
+          </button>
+
+          <button
+            type="button"
+            tabIndex={open ? 0 : -1}
+            onClick={() => void win.close()}
+            aria-label="Close window"
+            title="Close"
+            className="w-8 h-8 rounded-full grid place-items-center leading-none cursor-pointer transition-colors duration-150 hover:bg-red-500/85 hover:text-white shrink-0"
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="block">
+              <path d="M4 4l8 8M12 4l-8 8" />
+            </svg>
+          </button>
+        </div>
       </div>
 
-      {/* Collapsed custom icon: rounded square with X inside + flat bar underneath */}
+      {/* Rightmost anchor button (never moves horizontally -> zero jitter!) */}
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label="Window controls"
-        title="Window controls"
-        className={`h-10 flex items-center justify-center cursor-pointer shrink-0 transition-[width,opacity,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          open
-            ? "w-0 opacity-0 scale-90 overflow-hidden pointer-events-none"
-            : "w-10 opacity-100 scale-100"
-        }`}
+        onClick={() => {
+          cancelClose();
+          setOpen((v) => !v);
+        }}
+        aria-label={open ? "Collapse window controls" : "Window controls"}
+        title={open ? "Collapse" : "Window controls"}
+        className="relative w-8 h-8 rounded-full grid place-items-center leading-none cursor-pointer transition-colors duration-150 hover:bg-[var(--surface-variant)] shrink-0"
       >
-        <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor">
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          className={`absolute transition-[opacity,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            open ? "opacity-0 scale-75" : "opacity-100 scale-100"
+          }`}
+        >
           <rect x="3.5" y="2.5" width="13" height="12.2" rx="1.8" strokeWidth="1.7" />
           <path d="M4.2 3.2L15.8 14M15.8 3.2L4.2 14" strokeWidth="1.45" strokeLinecap="round" />
           <rect x="4.6" y="16.4" width="10.8" height="1.8" rx="0.2" fill="currentColor" stroke="none" />
+        </svg>
+
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={`absolute transition-[opacity,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            open ? "opacity-100 scale-100" : "opacity-0 scale-75"
+          }`}
+        >
+          <path d="M10 3.5L5.5 8l4.5 4.5" />
         </svg>
       </button>
     </div>

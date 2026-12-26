@@ -485,18 +485,36 @@ pub fn reorder_queue(
     from_index: usize,
     to_index: usize,
 ) -> AppResult<QueueSnapshotDto> {
+    let remap = |idx: usize, from: usize, to: usize| -> usize {
+        if idx == from {
+            to
+        } else if from < to && idx > from && idx <= to {
+            idx - 1
+        } else if to < from && idx >= to && idx < from {
+            idx + 1
+        } else {
+            idx
+        }
+    };
     if let Some(ref engine) = state.engine {
         engine.move_queue_item(from_index, to_index);
     }
     let mut qc = lock_unpoisoned(&state.queue_cache);
     if from_index < qc.tracks.len() && to_index < qc.tracks.len() && from_index != to_index {
-        let current_id = qc
-            .current_index
-            .and_then(|i| qc.tracks.get(i))
-            .map(|t| t.id.clone());
         let item = qc.tracks.remove(from_index);
         qc.tracks.insert(to_index, item);
-        qc.current_index = current_id.and_then(|id| qc.tracks.iter().position(|t| t.id == id));
+        if from_index < qc.keys.len() && to_index < qc.keys.len() {
+            let key = qc.keys.remove(from_index);
+            qc.keys.insert(to_index, key);
+        }
+        if let Some(curr) = qc.current_index {
+            qc.current_index = Some(remap(curr, from_index, to_index));
+        }
+        if qc.shuffled {
+            for idx in &mut qc.shuffle_order {
+                *idx = remap(*idx, from_index, to_index);
+            }
+        }
     }
     let db = lock_unpoisoned(&state.db);
     Ok(queue_cache_to_dto(&db, &qc))
