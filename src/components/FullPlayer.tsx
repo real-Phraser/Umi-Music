@@ -189,9 +189,10 @@ function computeFullPlayerPalette(
     ? (hexToRgb(fixed.onSurfaceVariant) ?? idealOnBg)
     : lerpRgb(idealOnBg, deepBg, 0.28);
 
+  const safePrimary = ensureFullPlayerContrast(rawPrimary, backgrounds, idealOnBg, 4.5);
   void ensureFullPlayerContrast(rawOnBg, backgrounds, idealOnBg, 4.5);
+  void contrastingTextRgb(safePrimary);
   void rawOnVariant;
-  void rawPrimary;
   void rawOnContainer;
 
   const primaryWash = lerpRgb(glowBase, glowAccent, 0.32);
