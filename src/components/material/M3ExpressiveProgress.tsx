@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Icon } from "../Icon";
 
 const GAP = 4;
 const LINEAR_AMPLITUDE = 3;
@@ -24,20 +25,67 @@ export function wavyCirclePath(
   return `${d}Z`;
 }
 
-export interface M3CircularWavyProgressProps {
-  /** Progress from 0 to 1. */
-  value: number;
-  /** Outer diameter in px. */
+/**
+ * Glitch-free M3 Expressive Play/Pause button.
+ * Uses exact pixel borderRadius (size/2 <-> ~28%) with a smooth non-overshoot curve
+ * so it never flashes sharp square corners mid-transition.
+ */
+export function M3PlayPauseButton({
+  isPlaying,
+  disabled = false,
+  onClick,
+  size = 56,
+  iconSize = 26,
+  backgroundColor = "var(--accent)",
+  color = "var(--on-accent)",
+  className = "",
+  title,
+}: {
+  isPlaying: boolean;
+  disabled?: boolean;
+  onClick: () => void;
   size?: number;
-  /** Stroke thickness in px. */
+  iconSize?: number;
+  backgroundColor?: string;
+  color?: string;
+  className?: string;
+  title?: string;
+}) {
+  const circleRadius = size / 2;
+  const squircleRadius = Math.round(size * 0.28);
+  const label = title ?? (isPlaying ? "Pause" : "Play");
+
+  return (
+    <button
+      type="button"
+      data-slot="m3-play-pause"
+      disabled={disabled}
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className={`grid place-items-center shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-default shadow-sm hover:brightness-105 hover:scale-[1.04] active:scale-[0.94] ${className}`}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: isPlaying ? squircleRadius : circleRadius,
+        backgroundColor,
+        color,
+        transition:
+          "border-radius 240ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1), filter 160ms ease, box-shadow 180ms ease",
+      }}
+    >
+      <Icon name={isPlaying ? "pause" : "play"} size={iconSize} className="block" />
+    </button>
+  );
+}
+
+export interface M3CircularWavyProgressProps {
+  value: number;
+  size?: number;
   thickness?: number;
-  /** Wave amplitude in px when playing. */
   amplitude?: number;
-  /** Approximate wavelength in px along circumference. */
   wavelength?: number;
-  /** Animates wave ripple when true; smoothly flattens when false. */
   playing?: boolean;
-  /** Optional custom colors (defaults to Umi theme tokens). */
   activeColor?: string;
   trackColor?: string;
   className?: string;
@@ -64,7 +112,6 @@ export function M3CircularWavyProgress({
   const radius = Math.max(4, c - thickness / 2 - maxAmp - 1);
   const circumference = 2 * Math.PI * radius;
   const waves = Math.max(5, Math.round(circumference / Math.max(8, wavelength)));
-  // Gap measured between round stroke caps as a share of pathLength=100
   const gap = ((GAP + thickness) / Math.max(1, circumference)) * 100;
 
   const [phase, setPhase] = useState(0);
@@ -88,20 +135,13 @@ export function M3CircularWavyProgress({
 
       const target = shouldWave ? 1 : 0;
       currentAmp += (target - currentAmp) * Math.min(1, dt * 8);
-      if (Math.abs(target - currentAmp) < 0.01) {
-        currentAmp = target;
-      }
-
-      if (shouldWave || currentAmp > 0.01) {
-        currentPhase += dt * 3.1;
-      }
+      if (Math.abs(target - currentAmp) < 0.01) currentAmp = target;
+      if (shouldWave || currentAmp > 0.01) currentPhase += dt * 3.1;
 
       setAmpFactor(currentAmp);
       setPhase(currentPhase);
 
-      if (shouldWave || currentAmp > 0.01) {
-        rafId = requestAnimationFrame(tick);
-      }
+      if (shouldWave || currentAmp > 0.01) rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
@@ -111,9 +151,7 @@ export function M3CircularWavyProgress({
 
   const effectiveAmp = maxAmp * ampFactor;
   const activePath =
-    effectiveAmp > 0.02
-      ? wavyCirclePath(c, radius, effectiveAmp, waves, phase)
-      : undefined;
+    effectiveAmp > 0.02 ? wavyCirclePath(c, radius, effectiveAmp, waves, phase) : undefined;
 
   const trackDash = Math.max(0, 100 - pct - (pct > 0 ? gap * 2 : 0));
   const trackOffset = pct > 0 ? -(pct + gap) : 0;
@@ -177,7 +215,6 @@ export function M3CircularWavyProgress({
   );
 }
 
-/** Sine wave repeating mask tile adapted from expressive-react/r/progress.json. */
 function waveMaskStyle(wavelength: number, thickness: number, amplitude: number): CSSProperties {
   const h = thickness + amplitude * 2;
   const mid = h / 2;
@@ -196,10 +233,10 @@ function waveMaskStyle(wavelength: number, thickness: number, amplitude: number)
 }
 
 export interface M3LinearWavyProgressProps {
-  /** Progress from 0 to 1. */
   value: number;
   enabled: boolean;
   playing?: boolean;
+  wavy?: boolean;
   thickness?: number;
   label?: string;
   formatTooltip?: (fraction: number) => string;
@@ -212,6 +249,7 @@ export function M3LinearWavyProgress({
   value,
   enabled,
   playing = false,
+  wavy = false,
   thickness = 4,
   label = "Playback position",
   formatTooltip,
@@ -234,8 +272,8 @@ export function M3LinearWavyProgress({
 
   const fraction = Math.max(0, Math.min(1, dragging ? localFraction : value));
   const pct = fraction * 100;
-  const waving = playing && pct > 8 && pct < 96 && !dragging;
-  const height = thickness + LINEAR_AMPLITUDE * 2;
+  const waving = wavy && playing && pct > 8 && pct < 96 && !dragging;
+  const height = waving ? thickness + LINEAR_AMPLITUDE * 2 : Math.max(thickness, 4);
   const expanded = enabled && (dragging || hovered);
   const tooltipFraction = dragging ? fraction : hoverFraction;
   const tooltipText =
@@ -310,11 +348,13 @@ export function M3LinearWavyProgress({
           onCommit(1);
         }
       }}
-      className={`relative h-6 flex items-center select-none outline-none touch-none ${
-        enabled ? "cursor-pointer" : "opacity-40 cursor-default"
+      className={`relative h-6 px-1.5 rounded-full flex items-center select-none outline-none touch-none transition-colors duration-150 ${
+        enabled
+          ? "cursor-pointer hover:bg-[var(--surface-variant)]"
+          : "opacity-40 cursor-default"
       } ${className}`}
     >
-      <div className="relative flex w-full items-center" style={{ height }}>
+      <div className="relative flex w-full items-center rounded-full" style={{ height }}>
         <div
           data-slot="progress-indicator"
           className={`shrink-0 ${waving ? "umi-md-wave-travel" : "rounded-full"}`}
@@ -345,22 +385,21 @@ export function M3LinearWavyProgress({
           </div>
         )}
 
-        {/* Thumb handle on hover/drag */}
         <div
           className="absolute top-1/2 rounded-full pointer-events-none shadow-sm"
           style={{
             left: `${pct}%`,
-            width: 6,
-            height: expanded ? 18 : 0,
+            width: expanded ? 12 : 0,
+            height: expanded ? 12 : 0,
             backgroundColor: "var(--accent)",
             transform: "translate(-50%, -50%)",
-            transition: "height 160ms cubic-bezier(0.38, 1.21, 0.22, 1)",
+            transition: "width 140ms cubic-bezier(0.2, 0, 0, 1), height 140ms cubic-bezier(0.2, 0, 0, 1)",
           }}
         />
 
         {tooltipText && tooltipFraction !== null && (
           <div
-            className="absolute bottom-full mb-2 px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums whitespace-nowrap pointer-events-none shadow-lg z-40"
+            className="absolute bottom-full mb-2 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums whitespace-nowrap pointer-events-none shadow-lg z-40"
             style={{
               left: `${(Math.min(0.94, Math.max(0.06, tooltipFraction)) * 100).toFixed(2)}%`,
               transform: "translateX(-50%)",

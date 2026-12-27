@@ -309,7 +309,8 @@ function ShelfCard({
         {
           id: "move-right",
           label: "Move pin right",
-          icon: "next",
+          icon: "back",
+          iconClassName: "rotate-180",
           disabled: item.pinIndex >= item.pinCount - 1,
           onSelect: () => void moveHomePin(item.type, item.rawId, 1),
         }

@@ -18,7 +18,7 @@ export function M3NavigationBar() {
       data-slot="navigation-bar"
       data-layout="horizontal"
       aria-label="Main navigation"
-      className="shrink-0 w-full flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5 select-none"
+      className="shrink-0 w-full flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2.5 select-none"
     >
       {SIDEBAR_NAV_ITEMS.map((item) => {
         const active = isActiveItem(item);

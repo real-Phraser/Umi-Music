@@ -16,7 +16,9 @@ import { formatDuration } from "../utils/format";
 import { ArtistNames } from "../utils/libraryIndex";
 import { BouncingText } from "./BouncingText";
 import { Icon } from "./Icon";
+import { useUiStyle } from "../theme/uiStyle";
 import { SpicyLyricsView } from "./lyrics/SpicyLyricsView";
+import { M3PlayPauseButton } from "./material/M3ExpressiveProgress";
 
 function hexToRgb(hex: string | null | undefined): [number, number, number] | null {
   if (!hex) return null;
@@ -187,21 +189,10 @@ function computeFullPlayerPalette(
     ? (hexToRgb(fixed.onSurfaceVariant) ?? idealOnBg)
     : lerpRgb(idealOnBg, deepBg, 0.28);
 
-  const safeOnBackground = ensureFullPlayerContrast(rawOnBg, backgrounds, idealOnBg, 4.5);
-  const safeOnSurfaceVariant = ensureFullPlayerContrast(
-    rawOnVariant,
-    backgrounds,
-    safeOnBackground,
-    4.5
-  );
-  const safePrimary = ensureFullPlayerContrast(rawPrimary, backgrounds, safeOnBackground, 4.5);
-  const safeOnPrimary = contrastingTextRgb(safePrimary);
-  const safeOnContainer = ensureFullPlayerContrast(
-    rawOnContainer,
-    [fpContainer],
-    contrastingTextRgb(fpContainer),
-    4.5
-  );
+  void ensureFullPlayerContrast(rawOnBg, backgrounds, idealOnBg, 4.5);
+  void rawOnVariant;
+  void rawPrimary;
+  void rawOnContainer;
 
   const primaryWash = lerpRgb(glowBase, glowAccent, 0.32);
   const secondaryWash = lerpRgb(glowBase, rawSecondary, 0.28);
@@ -211,13 +202,13 @@ function computeFullPlayerPalette(
   return {
     isDynamic: !fixed,
     isDark,
-    fpPrimary: rgbStr(safePrimary),
-    fpOnPrimary: rgbStr(safeOnPrimary),
-    fpContainer: rgbStr(fpContainer),
-    fpContainerAlpha85: rgbStr(fpContainer, 0.85),
-    fpOnContainer: rgbStr(safeOnContainer),
-    onBackground: rgbStr(safeOnBackground),
-    onSurfaceVariant: rgbStr(safeOnSurfaceVariant),
+    fpPrimary: "var(--accent)",
+    fpOnPrimary: "var(--on-accent)",
+    fpContainer: "var(--accent-container)",
+    fpContainerAlpha85: "color-mix(in srgb, var(--accent-container) 85%, transparent)",
+    fpOnContainer: "var(--on-accent-container)",
+    onBackground: "var(--text-primary)",
+    onSurfaceVariant: "var(--text-secondary)",
     trackBg: isDark ? "rgba(245, 247, 250, 0.2)" : "rgba(32, 33, 36, 0.18)",
     deepBg: rgbStr(deepBg),
     glowBase: rgbStr(glowBase),
@@ -323,14 +314,11 @@ function FullPlayerVolumeRow({
           type="button"
           onClick={() => void onToggleMute()}
           className="w-8 h-8 rounded-full grid place-items-center leading-none cursor-pointer transition-colors hover:bg-white/10"
-          style={{
-            color: iconColor,
-            boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${iconColor} 28%, transparent)`,
-          }}
+          style={{ color: iconColor }}
           title={muted ? "Unmute" : "Mute"}
           aria-label={muted ? "Unmute" : "Mute"}
         >
-          <Icon name={shownPct === 0 ? "muted" : "volume"} size={17} className="block shrink-0" />
+          <Icon name={shownPct === 0 ? "muted" : "volume"} size={18} className="block shrink-0" />
         </button>
       </div>
       <div className="w-[10px]" />
@@ -667,6 +655,7 @@ export function FullPlayer() {
   }, [fullPlayerOpen, setFullPlayerOpen]);
 
   const presetId = useThemePresetId();
+  const isMaterial = useUiStyle() === "material";
   const palette = useMemo(
     () => computeFullPlayerPalette(track?.accentColor, presetId),
     [track?.accentColor, presetId]
@@ -835,19 +824,32 @@ export function FullPlayer() {
             <Icon name="previous" size={24} />
           </button>
 
-          <button
-            type="button"
-            disabled={!track}
-            onClick={() => void togglePlayPause()}
-            className="mx-4 w-16 h-16 rounded-full flex items-center justify-center disabled:opacity-38 cursor-pointer transition-transform active:scale-95"
-            style={{
-              backgroundColor: palette.fpPrimary,
-              color: palette.fpOnPrimary,
-            }}
-            title={isPlaying ? "Pause" : "Play"}
-          >
-            <Icon name={isPlaying ? "pause" : "play"} size={32} />
-          </button>
+          {isMaterial ? (
+            <M3PlayPauseButton
+              isPlaying={isPlaying}
+              disabled={!track}
+              onClick={() => void togglePlayPause()}
+              size={64}
+              iconSize={32}
+              backgroundColor={palette.fpPrimary}
+              color={palette.fpOnPrimary}
+              className="mx-4"
+            />
+          ) : (
+            <button
+              type="button"
+              disabled={!track}
+              onClick={() => void togglePlayPause()}
+              className="mx-4 w-16 h-16 rounded-full flex items-center justify-center disabled:opacity-38 cursor-pointer transition-transform active:scale-95"
+              style={{
+                backgroundColor: palette.fpPrimary,
+                color: palette.fpOnPrimary,
+              }}
+              title={isPlaying ? "Pause" : "Play"}
+            >
+              <Icon name={isPlaying ? "pause" : "play"} size={32} />
+            </button>
+          )}
 
           <button
             type="button"
@@ -984,13 +986,17 @@ export function FullPlayer() {
       {/* Multi-stop diagonal base wash */}
       <div
         className="absolute inset-0 pointer-events-none"
-        style={{
-          background: `linear-gradient(135deg, ${palette.diagStart} 0%, ${palette.deepBg} 50%, ${palette.diagEnd} 100%)`,
-        }}
+        style={
+          isMaterial
+            ? { backgroundColor: "var(--surface-0)" }
+            : {
+                background: `linear-gradient(135deg, ${palette.diagStart} 0%, ${palette.deepBg} 50%, ${palette.diagEnd} 100%)`,
+              }
+        }
       />
 
       {/* Blurred, zoomed, drifting album cover texture + protective scrim (dynamic preset only) */}
-      {palette.isDynamic && coverUrl && (
+      {!isMaterial && palette.isDynamic && coverUrl && (
         <>
           <div
             className="absolute inset-[-15%] pointer-events-none blur-[96px] opacity-[0.28]"
@@ -1010,6 +1016,8 @@ export function FullPlayer() {
       )}
 
       {/* 4 drifting elliptical ambient color washes (13s / 17s / 21s) matching FullPlayerScreen.kt */}
+      {!isMaterial && (
+      <>
       <div
         className="absolute inset-[-25%] pointer-events-none"
         style={{
@@ -1042,6 +1050,9 @@ export function FullPlayer() {
           willChange: "transform",
         }}
       />
+
+      </>
+      )}
 
       {/* Foreground Content (padding = 28dp, spacedBy = 16dp) */}
       <div className="relative z-10 flex-1 min-h-0 flex flex-col p-[28px] gap-4">

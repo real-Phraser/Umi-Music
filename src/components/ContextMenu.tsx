@@ -38,6 +38,7 @@ export type ContextMenuEntry =
       id: string;
       label: string;
       icon?: IconName;
+  iconClassName?: string;
       trailing?: ReactNode;
       selected?: boolean;
       danger?: boolean;

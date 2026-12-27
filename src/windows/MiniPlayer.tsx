@@ -57,6 +57,10 @@ export function MiniPlayer() {
     void api.onMiniPlayerState((open) => {
       if (open) {
         void initSettings();
+        if (!isLinux) {
+          setAppeared(false);
+          requestAnimationFrame(() => setAppeared(true));
+        }
       }
     }).then((fn) => {
       cleanupMini = fn;
@@ -81,7 +85,10 @@ export function MiniPlayer() {
         style={{
           backgroundColor: isLinux ? "var(--surface-2)" : undefined,
           opacity: appeared ? 1 : 0,
-          transition: isLinux ? undefined : "opacity 140ms ease",
+          transform: isLinux || appeared ? "translateY(0) scale(1)" : "translateY(14px) scale(0.95)",
+          transition: isLinux
+            ? undefined
+            : "opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
         {/* FloatingPlayer.kt: Surface(color = colors.surfaceVariant, shape = RoundedCornerShape(50), border = 1.dp outline@16%) */}

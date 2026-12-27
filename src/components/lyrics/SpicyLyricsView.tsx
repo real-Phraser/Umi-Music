@@ -33,6 +33,13 @@ export function setShowRomanizedPref(enabled: boolean) {
   }
 }
 
+const RTL_CHAR_RE = /[\u0591-\u07FF\uFB1D-\uFDFD\uFE70-\uFEFC]/;
+
+/** Returns true if the line contains RTL characters (Persian, Arabic, Hebrew, etc.). */
+export function isRtlText(text: string): boolean {
+  return RTL_CHAR_RE.test(text);
+}
+
 function clamp01(value: number): number {
   return value < 0 ? 0 : value > 1 ? 1 : value;
 }
@@ -139,6 +146,7 @@ function SyllableSweepLine({
   accentColor,
   isBackground = false,
   oppositeAligned = false,
+  compact = false,
 }: {
   words: LyricWord[];
   isLineActive: boolean;
@@ -149,6 +157,7 @@ function SyllableSweepLine({
   accentColor: string;
   isBackground?: boolean;
   oppositeAligned?: boolean;
+  compact?: boolean;
 }) {
   const groups = useMemo(() => groupWords(words), [words]);
   const wholeLiftPx = isBackground ? -2 : -3;
@@ -160,8 +169,12 @@ function SyllableSweepLine({
         oppositeAligned ? "justify-end" : ""
       } ${
         isBackground
-          ? "text-[clamp(13px,1.4vw,17px)] leading-[clamp(18px,2vw,24px)] font-semibold"
-          : "text-[clamp(18px,2.2vw,28px)] leading-[clamp(26px,3vw,36px)] tracking-[-0.3px] font-extrabold"
+          ? compact
+            ? "text-[12px] leading-[17px] font-semibold"
+            : "text-[clamp(13px,1.4vw,17px)] leading-[clamp(18px,2vw,24px)] font-semibold"
+          : compact
+            ? "text-[15px] leading-[21px] tracking-[-0.2px] font-bold"
+            : "text-[clamp(18px,2.2vw,28px)] leading-[clamp(26px,3vw,36px)] tracking-[-0.3px] font-extrabold"
       }`}
       style={{ overflowWrap: "anywhere" }}
     >
@@ -243,11 +256,13 @@ function SyllableSweepLine({
 interface SpicyLyricsViewProps {
   onBackgroundColor?: string;
   accentColor?: string;
+  compact?: boolean;
 }
 
 export function SpicyLyricsView({
   onBackgroundColor = "#F5F7FA",
   accentColor = "var(--fp-accent, var(--accent))",
+  compact = false,
 }: SpicyLyricsViewProps) {
   const lyrics = usePlayerStore((s) => s.lyrics);
   const lyricsLoading = usePlayerStore((s) => s.lyricsLoading);
@@ -560,7 +575,7 @@ export function SpicyLyricsView({
             markUserScroll();
           }
         }}
-        className="h-full w-full overflow-y-auto overflow-x-hidden no-scrollbar pt-[min(120px,15vh)] pb-[min(240px,30vh)] flex flex-col gap-[clamp(14px,2vh,22px)]"
+        className={`h-full w-full overflow-y-auto overflow-x-hidden no-scrollbar flex flex-col ${compact ? "pt-6 pb-20 gap-3" : "pt-[min(120px,15vh)] pb-[min(240px,30vh)] gap-[clamp(14px,2vh,22px)]"}`}
         style={{
           maskImage:
             "linear-gradient(to bottom, transparent 0%, black 10%, black 85%, transparent 100%)",
@@ -624,7 +639,8 @@ export function SpicyLyricsView({
                 : distance === 2
                   ? 2
                   : 3;
-          const isOpposite = Boolean(line.oppositeAligned);
+          const lineRtl = isRtlText(line.text);
+          const isOpposite = Boolean(line.oppositeAligned) || lineRtl;
           const offsetX =
             !isStatic && activeIndex >= 0 && isActive ? (isOpposite ? -4 : 4) : 0;
           const offsetY =
@@ -691,7 +707,10 @@ export function SpicyLyricsView({
                       void seek(line.startMs);
                     }
                   }}
-                  className={`block w-[94%] max-w-full min-w-0 box-border overflow-hidden px-4 py-2 cursor-pointer break-words outline-none focus:outline-none focus-visible:outline-none ${
+                  dir={lineRtl ? "rtl" : "ltr"}
+                  className={`block max-w-full min-w-0 box-border overflow-hidden cursor-pointer break-words outline-none focus:outline-none focus-visible:outline-none ${
+                    compact ? "w-[96%] px-2.5 py-1" : "w-[94%] px-4 py-2"
+                  } ${
                     isOpposite ? "ml-auto text-right origin-right" : "mr-auto text-left origin-left"
                   }`}
                   style={{
@@ -717,10 +736,15 @@ export function SpicyLyricsView({
                       }
                       accentColor={accentColor}
                       oppositeAligned={isOpposite}
+                      compact={compact}
                     />
                   ) : (
                     <div
-                      className="w-full max-w-full min-w-0 break-words text-[clamp(18px,2.2vw,28px)] leading-[clamp(26px,3vw,36px)] tracking-[-0.3px]"
+                      className={`w-full max-w-full min-w-0 break-words ${
+                        compact
+                          ? "text-[15px] leading-[21px] tracking-[-0.2px]"
+                          : "text-[clamp(18px,2.2vw,28px)] leading-[clamp(26px,3vw,36px)] tracking-[-0.3px]"
+                      }`}
                       style={{
                         overflowWrap: "anywhere",
                         fontWeight: isActive ? 800 : 700,
@@ -762,6 +786,7 @@ export function SpicyLyricsView({
                         accentColor={accentColor}
                         isBackground
                         oppositeAligned={isOpposite}
+                        compact={compact}
                       />
                     </div>
                   )}

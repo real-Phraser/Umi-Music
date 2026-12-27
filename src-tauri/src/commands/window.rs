@@ -119,9 +119,9 @@ pub fn toggle_mini_player(
                 let wa_y = wa.position.y as f64 / scale;
                 let wa_w = wa.size.width as f64 / scale;
                 let wa_h = wa.size.height as f64 / scale;
-                let margin = 16.0;
-                let x = (wa_x + wa_w - width - margin).max(wa_x);
-                let y = (wa_y + wa_h - height - margin).max(wa_y);
+                let margin_bottom = 44.0;
+                let x = (wa_x + (wa_w - width) / 2.0).max(wa_x);
+                let y = (wa_y + wa_h - height - margin_bottom).max(wa_y);
                 let _ =
                     win.set_position(tauri::Position::Logical(tauri::LogicalPosition::new(x, y)));
             }

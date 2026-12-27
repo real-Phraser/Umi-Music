@@ -402,13 +402,28 @@ function MainWindow() {
         </header>
 
         {/* Main Body: Layout switches cleanly between Default & Google Material */}
-        <div className="flex-1 min-h-0 flex">
+        <div
+          className={`flex-1 min-h-0 flex ${
+            isMaterial ? "gap-3 px-4 pb-3 pt-1" : ""
+          }`}
+        >
           {!isMaterial && <Sidebar />}
 
           <main
-            className={`flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden pt-2 ${
-              isMaterial ? "pl-6 pr-4" : "pl-6 pr-7"
+            className={`flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden ${
+              isMaterial
+                ? "rounded-[28px] px-4 pb-3 pt-0.5"
+                : "pt-2 pl-6 pr-7"
             }`}
+            style={
+              isMaterial
+                ? {
+                    backgroundColor: "var(--surface-1)",
+                    border: "1px solid color-mix(in srgb, var(--outline) 65%, transparent)",
+                    boxShadow: "0 8px 26px rgba(0, 0, 0, 0.16)",
+                  }
+                : undefined
+            }
           >
             {isMaterial && <M3NavigationBar />}
 
