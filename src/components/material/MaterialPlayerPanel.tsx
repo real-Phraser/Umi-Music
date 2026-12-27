@@ -738,7 +738,7 @@ export function MaterialPlayerPanel() {
               </div>
             </div>
 
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence mode="wait">
             {panelMode === "lyrics" ? (
               /* #5 Embedded Lyrics Mode: compact top strip + full remaining height for lyrics */
               <motion.div
