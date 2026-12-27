@@ -40,6 +40,12 @@ export function isRtlText(text: string): boolean {
   return RTL_CHAR_RE.test(text);
 }
 
+/** Snap clock immediately on large drift, seek jumps, or backward track loops (e.g. Repeat One). */
+export function shouldSnapClock(nextPosMs: number, prevPosMs: number, smoothMs: number): boolean {
+  if (nextPosMs + 500 < prevPosMs) return true;
+  return Math.abs(nextPosMs - smoothMs) > CLOCK_SNAP_DRIFT_MS;
+}
+
 function clamp01(value: number): number {
   return value < 0 ? 0 : value > 1 ? 1 : value;
 }
@@ -294,7 +300,6 @@ export function SpicyLyricsView({
   const lineRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const introRef = useRef<HTMLDivElement | null>(null);
   const resumeTimerRef = useRef<number | null>(null);
-  const isProgrammaticScrollRef = useRef(false);
 
   useEffect(() => {
     const onPrefChange = (e: Event) => {
@@ -320,27 +325,20 @@ export function SpicyLyricsView({
     lineRefs.current = [];
     const container = containerRef.current;
     if (container) {
-      isProgrammaticScrollRef.current = true;
       container.scrollTop = 0;
-      window.setTimeout(() => {
-        isProgrammaticScrollRef.current = false;
-      }, 150);
     }
   }, [currentTrackId]);
 
   // Also ensure scroll resets when new lyrics load at the beginning of a track
   useEffect(() => {
     if (latestPositionRef.current < 3000 && containerRef.current) {
-      isProgrammaticScrollRef.current = true;
       containerRef.current.scrollTop = 0;
-      window.setTimeout(() => {
-        isProgrammaticScrollRef.current = false;
-      }, 120);
     }
   }, [lyrics]);
 
-  // Sync smooth clock when coarse audio ticks arrive
+  // Sync smooth clock when coarse audio ticks arrive (handles seek + Repeat One loop)
   useEffect(() => {
+    const prevPos = latestPositionRef.current;
     latestPositionRef.current = positionMs;
     if (status !== "playing" || lyrics?.type === "plain") {
       smoothTimeRef.current = positionMs;
@@ -348,13 +346,12 @@ export function SpicyLyricsView({
       setInterpolatedMs(positionMs);
       return;
     }
-    const drift = positionMs - smoothTimeRef.current;
-    if (Math.abs(drift) > CLOCK_SNAP_DRIFT_MS) {
+    if (shouldSnapClock(positionMs, prevPos, smoothTimeRef.current)) {
       smoothTimeRef.current = positionMs;
       pendingCorrectionRef.current = 0;
       setInterpolatedMs(positionMs);
     } else {
-      pendingCorrectionRef.current = drift;
+      pendingCorrectionRef.current = positionMs - smoothTimeRef.current;
     }
   }, [positionMs, status, lyrics?.type]);
 
@@ -424,17 +421,14 @@ export function SpicyLyricsView({
           : null;
     if (!targetEl) return;
 
-    const sweetSpot = Math.max(80, container.clientHeight * 0.32);
+    const sweetSpot = Math.max(compact ? 44 : 80, container.clientHeight * 0.32);
     const containerRect = container.getBoundingClientRect();
     const targetRect = targetEl.getBoundingClientRect();
     const delta = targetRect.top - containerRect.top - sweetSpot;
 
-    if (Math.abs(delta) > 2) {
-      isProgrammaticScrollRef.current = true;
-      container.scrollBy({ top: delta, behavior: "smooth" });
-      window.setTimeout(() => {
-        isProgrammaticScrollRef.current = false;
-      }, 360);
+    if (Math.abs(delta) > 3) {
+      const targetTop = Math.max(0, container.scrollTop + delta);
+      container.scrollTo({ top: targetTop, behavior: "smooth" });
     }
   }, [activeIndex, showIntroDots, userScrolled, isStatic]);
 
@@ -570,10 +564,8 @@ export function SpicyLyricsView({
         ref={containerRef}
         onWheel={markUserScroll}
         onTouchMove={markUserScroll}
-        onScroll={() => {
-          if (!isProgrammaticScrollRef.current) {
-            markUserScroll();
-          }
+        onPointerDown={(e) => {
+          if (e.target === e.currentTarget) markUserScroll();
         }}
         className={`h-full w-full overflow-y-auto overflow-x-hidden no-scrollbar flex flex-col ${compact ? "pt-6 pb-20 gap-3" : "pt-[min(120px,15vh)] pb-[min(240px,30vh)] gap-[clamp(14px,2vh,22px)]"}`}
         style={{
@@ -704,6 +696,10 @@ export function SpicyLyricsView({
                   onClick={() => {
                     if (!isStatic) {
                       setUserScrolled(false);
+                      latestPositionRef.current = line.startMs;
+                      smoothTimeRef.current = line.startMs;
+                      pendingCorrectionRef.current = 0;
+                      setInterpolatedMs(line.startMs);
                       void seek(line.startMs);
                     }
                   }}

@@ -8,7 +8,11 @@ import {
 } from "../components/material/M3ExpressiveProgress";
 import { M3NavigationBar } from "../components/material/M3NavigationBar";
 import { MaterialPlayerPanel } from "../components/material/MaterialPlayerPanel";
-import { isRtlText } from "../components/lyrics/SpicyLyricsView";
+import { isRtlText, shouldSnapClock } from "../components/lyrics/SpicyLyricsView";
+import spicySource from "../components/lyrics/SpicyLyricsView.tsx?raw";
+import panelSource from "../components/material/MaterialPlayerPanel.tsx?raw";
+import miniSource from "../windows/MiniPlayer.tsx?raw";
+import tokensSource from "../theme/tokens.css?raw";
 
 describe("M3 Expressive Google Material layout", () => {
   it("generates a closed valid radial sine path for circular wavy ring", () => {
@@ -75,5 +79,33 @@ describe("M3 Expressive Google Material layout", () => {
     expect(html).toContain('data-slot="m3-circular-wavy-progress"');
     expect(html).toContain("Shuffle");
     expect(html).toContain("Repeat");
+  });
+});
+describe("Lyrics sync, MiniPlayer styles, Material animations & Neo Classic", () => {
+  it("snaps lyrics clock on seek, large drift, and backward loop", () => {
+    expect(shouldSnapClock(100, 120000, 120000)).toBe(true); // Repeat One loop
+    expect(shouldSnapClock(50000, 10000, 10000)).toBe(true); // Seek forward
+    expect(shouldSnapClock(10120, 10000, 10050)).toBe(false); // Smooth drift
+  });
+
+  it("does not trigger userScrolled from programmatic smooth scroll in SpicyLyricsView", () => {
+    expect(spicySource).not.toContain("onScroll={");
+    expect(spicySource).toContain("onWheel={markUserScroll}");
+    expect(spicySource).toContain("container.scrollTo");
+  });
+
+  it("supports enter/exit mode animations and embedded queue auto-scroll in MaterialPlayerPanel", () => {
+    expect(panelSource).toContain("<AnimatePresence mode=\"wait\"");
+    expect(panelSource).toContain('data-queue-current={current ? "true" : undefined}');
+    expect(panelSource).toContain("embeddedQueueScrollRef");
+  });
+
+  it("eliminates MiniPlayer scrollbars and adapts to default, material, and neoclassic styles", () => {
+    expect(tokensSource).toContain("html.mini-player-window");
+    expect(tokensSource).toContain("overflow: hidden !important");
+    expect(miniSource).toContain("mini-player-window");
+    expect(miniSource).toContain("M3PlayPauseButton");
+    expect(miniSource).toContain("isNeoClassic");
+    expect(tokensSource).toContain(':root[data-ui-style="neoclassic"]');
   });
 });

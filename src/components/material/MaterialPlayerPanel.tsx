@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/tauri";
+import { AnimatePresence, motion } from "../../motion/react";
 import { useLibraryStore } from "../../store/useLibraryStore";
 import { usePlayerStore } from "../../store/usePlayerStore";
 import { useSettingsStore } from "../../store/useSettingsStore";
@@ -84,6 +85,7 @@ export function MaterialPlayerPanel() {
   const anchorTsRef = useRef(0);
   const rateRef = useRef(playbackRate);
   rateRef.current = playbackRate;
+  const embeddedQueueScrollRef = useRef<HTMLDivElement | null>(null);
   const durationRef = useRef(duration);
   durationRef.current = duration;
 
@@ -124,6 +126,26 @@ export function MaterialPlayerPanel() {
       // ignore
     }
   };
+
+  useEffect(() => {
+    if (collapsed || panelMode !== "queue") return;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        const container = embeddedQueueScrollRef.current;
+        if (!container) return;
+        const activeEl = container.querySelector<HTMLElement>('[data-queue-current="true"]');
+        if (activeEl) {
+          const top = Math.max(0, activeEl.offsetTop - 8);
+          container.scrollTo({ top, behavior: "smooth" });
+        }
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [collapsed, panelMode, queue.currentIndex]);
 
   const toggleCollapsed = () => setCollapsedPersist(!collapsed);
 
@@ -408,7 +430,7 @@ export function MaterialPlayerPanel() {
             </span>
           )}
         </div>
-        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-1 pr-0.5">
+        <div ref={embeddedQueueScrollRef} className="relative flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-1 pr-0.5">
           {order.map((qi) => {
             const qt = items[qi];
             if (!qt) return null;
@@ -417,6 +439,7 @@ export function MaterialPlayerPanel() {
             return (
               <div
                 key={key}
+                data-queue-current={current ? "true" : undefined}
                 className="flex items-center gap-2 px-1.5 py-1.5 rounded-[14px] transition-colors hover:bg-[var(--surface-variant)]"
                 style={{
                   backgroundColor: current ? "var(--accent-container)" : "transparent",
@@ -715,9 +738,17 @@ export function MaterialPlayerPanel() {
               </div>
             </div>
 
+            <AnimatePresence mode="wait" initial={false}>
             {panelMode === "lyrics" ? (
               /* #5 Embedded Lyrics Mode: compact top strip + full remaining height for lyrics */
-              <>
+              <motion.div
+                key="mode-lyrics"
+                initial={{ opacity: 0, y: 10, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.985 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="flex-1 min-h-0 flex flex-col gap-3"
+              >
                 <div
                   className="flex items-center gap-2.5 p-2 rounded-[18px] shrink-0"
                   style={{ backgroundColor: "var(--surface-2)" }}
@@ -788,10 +819,17 @@ export function MaterialPlayerPanel() {
                 </div>
 
                 {renderQuickActions()}
-              </>
+              </motion.div>
             ) : panelMode === "queue" ? (
               /* #8 Embedded Queue Mode: cover hidden, controls & volume on top, queue on bottom half */
-              <>
+              <motion.div
+                key="mode-queue"
+                initial={{ opacity: 0, y: 10, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.985 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="flex-1 min-h-0 flex flex-col gap-3"
+              >
                 <div className="space-y-2.5 shrink-0">
                   <div className="w-full min-w-0 flex flex-col gap-0.5">
                     <BouncingText
@@ -873,10 +911,17 @@ export function MaterialPlayerPanel() {
 
                 {renderEmbeddedQueue()}
                 {renderQuickActions()}
-              </>
+              </motion.div>
             ) : (
               /* Full Expanded Player Mode */
-              <>
+              <motion.div
+                key="mode-player"
+                initial={{ opacity: 0, y: 10, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.985 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="flex-1 min-h-0 flex flex-col gap-3"
+              >
                 <div className="flex items-center justify-center py-1 shrink-0">
                   <button
                     type="button"
@@ -995,8 +1040,9 @@ export function MaterialPlayerPanel() {
                 <div className="flex-1 min-h-1" />
 
                 {renderQuickActions()}
-              </>
+              </motion.div>
             )}
+            </AnimatePresence>
           </div>
         )}
       </div>
