@@ -1,3 +1,4 @@
+import { M3PlayPauseButton } from "./material/M3ExpressiveProgress";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import {
   useCallback,
@@ -574,6 +575,7 @@ interface HomeScreenProps {
 }
 
 export function HomeScreen({ onBack }: HomeScreenProps) {
+  const isMaterial = useUiStyle() === "material";
   const tracks = useLibraryStore((s) => s.tracks);
   const playlists = useLibraryStore((s) => s.playlists);
   const homePins = useLibraryStore((s) => s.homePins);
