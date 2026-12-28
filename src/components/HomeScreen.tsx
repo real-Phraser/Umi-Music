@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { usePlayerStore } from "../store/usePlayerStore";
+import { useUiStyle } from "../theme/uiStyle";
 import { useSettingsStore } from "../store/useSettingsStore";
 import type { Track } from "../types/ipc";
 import { introState } from "../utils/introState";
@@ -343,10 +344,10 @@ function ShelfCard({
         setMenuAnchor({ kind: "point", x: e.clientX, y: e.clientY });
       }}
       onAnimationEnd={entrance.onAnimationEnd}
-      className={`m3-card group relative w-[176px] shrink-0 rounded-[20px] p-3 flex flex-col items-center gap-[7px] cursor-pointer ${entrance.className}`}
+      className={`m3-card group relative w-[164px] shrink-0 rounded-[20px] p-2.5 flex flex-col items-center gap-[6px] cursor-pointer ${entrance.className}`}
       style={{ backgroundColor: "var(--surface-1)", ...entrance.style }}
     >
-      <div className="relative w-full h-[124px] flex items-center justify-center">
+      <div className="relative w-full h-[116px] flex items-center justify-center">
         <div className="overflow-hidden rounded-[31px]">
           <Artwork
             artworkPath={item.artworkPath}
@@ -354,7 +355,7 @@ function ShelfCard({
             alt={item.title}
             size="lg"
             rounded="rounded-[31px]"
-            className="m3-card-art !w-[124px] !h-[124px]"
+            className="m3-card-art !w-[116px] !h-[116px]"
           />
         </div>
 
@@ -550,7 +551,7 @@ function HomeShelf({
           onDismissEntrance();
           updateScrollState();
         }}
-        className="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1"
+        className="flex items-stretch gap-3 overflow-x-auto no-scrollbar py-1.5 px-1 -mx-1"
       >
         {items.map((item, index) => (
           <ShelfCard
@@ -960,7 +961,7 @@ export function HomeScreen({ onBack }: HomeScreenProps) {
         <div
           ref={homeScrollRef}
           onScroll={() => setEntranceOver(true)}
-          className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-3 pb-28 flex flex-col gap-6 transition-opacity duration-200"
+          className={`flex-1 min-h-0 overflow-y-auto no-scrollbar pr-3 ${isMaterial ? "pb-6" : "pb-28"} flex flex-col gap-6 transition-opacity duration-200`}
           style={{
             opacity: heroPending ? 0 : 1,
             pointerEvents: heroPending ? "none" : "auto",
@@ -1014,29 +1015,49 @@ export function HomeScreen({ onBack }: HomeScreenProps) {
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (currentTrack) {
-                  void togglePlayPause();
-                } else if (
-                  savedSession &&
-                  savedSession.queueTrackIds.includes(continuationTrack.id)
-                ) {
-                  void resumeSavedSession();
-                } else {
-                  void playTrack(continuationTrack.id);
-                }
-              }}
-              aria-label={currentTrack && isPlaying ? "Pause" : "Play"}
-              className="w-[52px] h-[52px] rounded-full flex items-center justify-center shrink-0 shadow-md transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-              style={{
-                backgroundColor: "var(--accent)",
-                color: "var(--on-accent)",
-              }}
-            >
-              <Icon name={currentTrack && isPlaying ? "pause" : "play"} size={28} />
-            </button>
+            {isMaterial ? (
+              <M3PlayPauseButton
+                isPlaying={Boolean(currentTrack && isPlaying)}
+                size={52}
+                iconSize={26}
+                onClick={() => {
+                  if (currentTrack) {
+                    void togglePlayPause();
+                  } else if (
+                    savedSession &&
+                    savedSession.queueTrackIds.includes(continuationTrack.id)
+                  ) {
+                    void resumeSavedSession();
+                  } else {
+                    void playTrack(continuationTrack.id);
+                  }
+                }}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentTrack) {
+                    void togglePlayPause();
+                  } else if (
+                    savedSession &&
+                    savedSession.queueTrackIds.includes(continuationTrack.id)
+                  ) {
+                    void resumeSavedSession();
+                  } else {
+                    void playTrack(continuationTrack.id);
+                  }
+                }}
+                aria-label={currentTrack && isPlaying ? "Pause" : "Play"}
+                className="w-[52px] h-[52px] rounded-full flex items-center justify-center shrink-0 shadow-sm transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                style={{
+                  backgroundColor: "var(--accent)",
+                  color: "var(--on-accent)",
+                }}
+              >
+                <Icon name={currentTrack && isPlaying ? "pause" : "play"} size={28} />
+              </button>
+            )}
           </section>
         )}
 

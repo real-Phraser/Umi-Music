@@ -401,8 +401,8 @@ input[type="range"].umimuko-slider:hover::-webkit-slider-thumb {
   }
 
   .m3-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    transform: scale(1.008);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent), 0 2px 6px rgba(0, 0, 0, 0.08);
   }
 
   .m3-card:active {
@@ -548,15 +548,22 @@ input[type="range"].umimuko-slider:hover::-webkit-slider-thumb {
 
 /* === MINI PLAYER & NEO CLASSIC THEME === */
 @font-face {
-  font-family: "Instrument Serif";
-  src: url("../assets/fonts/instrument/InstrumentSerif-Regular.ttf") format("truetype");
+  font-family: "Amiri";
+  src: url("../assets/fonts/amiri/Amiri-Regular.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Instrument Serif";
-  src: url("../assets/fonts/instrument/InstrumentSerif-Italic.ttf") format("truetype");
+  font-family: "Amiri";
+  src: url("../assets/fonts/amiri/Amiri-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Amiri";
+  src: url("../assets/fonts/amiri/Amiri-Italic.ttf") format("truetype");
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -577,20 +584,20 @@ html.mini-player-window #root {
   overflow: hidden !important;
 }
 
-/* Neo Classic Royal Palace Theme (Dark Royal & Light Marble) */
+/* Neo Classic Anti-Minimalist Royal Palace Theme (supports all dynamic & preset palettes!) */
 :root[data-ui-style="neoclassic"] {
-  --font-neo-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-neo-sans: "Instrument Sans", "Rubik", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-neo-serif: "Amiri", Georgia, "Times New Roman", serif;
+  --font-neo-sans: "Instrument Sans", "Amiri", "Rubik", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: var(--font-neo-sans);
 }
 
 :root[data-ui-style="neoclassic"] body {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23C8A45D' stroke-opacity='0.065' stroke-width='0.75'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z'/%3E%3Crect x='14' y='14' width='36' height='36'/%3E%3Ccircle cx='32' cy='32' r='8'/%3E%3Cpath d='M0 0L14 14M64 0L50 14M0 64L14 50M64 64L50 50'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 64px 64px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23D4AF37' stroke-opacity='0.08' stroke-width='0.85'%3E%3Cpath d='M36 0L72 36L36 72L0 36Z'/%3E%3Crect x='14' y='14' width='44' height='44'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='9'/%3E%3Cpath d='M0 0L14 14M72 0L58 14M0 72L14 58M72 72L58 58M36 0V14M36 58V72M0 36H14M58 36H72'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 72px 72px;
 }
 
 :root[data-ui-style="neoclassic"][data-theme="light"] body {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%237A2334' stroke-opacity='0.055' stroke-width='0.75'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z'/%3E%3Crect x='14' y='14' width='36' height='36'/%3E%3Ccircle cx='32' cy='32' r='8'/%3E%3Cpath d='M0 0L14 14M64 0L50 14M0 64L14 50M64 64L50 50'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23785522' stroke-opacity='0.075' stroke-width='0.85'%3E%3Cpath d='M36 0L72 36L36 72L0 36Z'/%3E%3Crect x='14' y='14' width='44' height='44'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='9'/%3E%3Cpath d='M0 0L14 14M72 0L58 14M0 72L14 58M72 72L58 58M36 0V14M36 58V72M0 36H14M58 36H72'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 :root[data-ui-style="neoclassic"] h1,
@@ -611,13 +618,20 @@ html.mini-player-window #root {
 }
 
 :root[data-ui-style="neoclassic"] .m3-card,
-:root[data-ui-style="neoclassic"] footer {
+:root[data-ui-style="neoclassic"] footer,
+:root[data-ui-style="neoclassic"] section {
   border-radius: 12px !important;
-  border: 1px solid color-mix(in srgb, var(--outline-strong) 60%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--outline-strong)) !important;
   box-shadow:
-    inset 0 0 0 3px color-mix(in srgb, var(--surface-0) 85%, transparent),
-    inset 0 0 0 4px color-mix(in srgb, var(--accent) 32%, transparent),
-    0 6px 18px rgba(0, 0, 0, 0.22) !important;
+    inset 0 0 0 3px color-mix(in srgb, var(--surface-0) 78%, transparent),
+    inset 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent) !important;
+}
+
+:root[data-ui-style="neoclassic"] .m3-card:hover {
+  transform: scale(1.006) !important;
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--surface-0) 72%, transparent),
+    inset 0 0 0 4.5px color-mix(in srgb, var(--accent) 60%, transparent) !important;
 }
 
 :root[data-ui-style="neoclassic"] .m3-nav-item,
@@ -627,6 +641,7 @@ html.mini-player-window #root {
 
 :root[data-ui-style="neoclassic"] .m3-track-row {
   border-radius: 10px !important;
+  border-bottom: 1px dashed color-mix(in srgb, var(--outline) 45%, transparent);
 }
 
 :root[data-ui-style="neoclassic"] .m3-card .rounded-\[31px\],

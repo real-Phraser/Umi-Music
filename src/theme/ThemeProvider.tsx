@@ -58,40 +58,6 @@ interface FixedPresetPalette {
   outlineVariant: string;
 }
 
-const NEO_CLASSIC_DARK: FixedPresetPalette = {
-  mode: "dark",
-  primary: "#D9B35F",
-  onPrimary: "#191108",
-  secondary: "#C49A45",
-  onSecondary: "#191108",
-  container: "#38242D",
-  onContainer: "#F5E8CC",
-  background: "#120C10",
-  surface: "#1B1318",
-  variant: "#251A20",
-  onSurface: "#F5E8CC",
-  onSurfaceVariant: "#D3C1A1",
-  outline: "#8D6E3B",
-  outlineVariant: "#4B3829",
-};
-
-const NEO_CLASSIC_LIGHT: FixedPresetPalette = {
-  mode: "light",
-  primary: "#7A2334",
-  onPrimary: "#FBF5E8",
-  secondary: "#9C7832",
-  onSecondary: "#FBF5E8",
-  container: "#E5D4B3",
-  onContainer: "#2B1810",
-  background: "#F5EFE3",
-  surface: "#EFE6D5",
-  variant: "#E6DAC4",
-  onSurface: "#241914",
-  onSurfaceVariant: "#534034",
-  outline: "#9E7C43",
-  outlineVariant: "#C8B592",
-};
-
 const FIXED_PRESET_PALETTES: Record<string, FixedPresetPalette> = {
   oled_black: {
     mode: "dark",
@@ -497,12 +463,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // Apply ThemePreset.kt fixed palette or AlbumTheme.kt dynamic tonal palette
   useEffect(() => {
     const root = document.documentElement;
-    const baseFixed = presetId !== "dynamic" ? FIXED_PRESET_PALETTES[presetId] : undefined;
-    const fixed = isNeoClassic
-      ? (baseFixed?.mode ?? resolvedMode) === "light"
-        ? NEO_CLASSIC_LIGHT
-        : NEO_CLASSIC_DARK
-      : baseFixed;
+    const fixed = presetId !== "dynamic" ? FIXED_PRESET_PALETTES[presetId] : undefined;
 
     let isDark: boolean;
     let primary: Rgb;
@@ -620,7 +581,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (isNeoClassic) {
       root.style.setProperty(
         "--player-bar-bg",
-        isDark ? "rgba(24, 16, 21, 0.92)" : "rgba(242, 234, 219, 0.93)"
+        "color-mix(in srgb, var(--surface-2) 92%, transparent)"
       );
     } else {
       root.style.removeProperty("--player-bar-bg");

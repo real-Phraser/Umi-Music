@@ -176,10 +176,10 @@ function SyllableSweepLine({
       } ${
         isBackground
           ? compact
-            ? "text-[12px] leading-[17px] font-semibold"
+            ? "text-[13px] leading-[18px] font-semibold"
             : "text-[clamp(13px,1.4vw,17px)] leading-[clamp(18px,2vw,24px)] font-semibold"
           : compact
-            ? "text-[15px] leading-[21px] tracking-[-0.2px] font-bold"
+            ? "text-[18px] leading-[25px] tracking-[-0.2px] font-bold"
             : "text-[clamp(18px,2.2vw,28px)] leading-[clamp(26px,3vw,36px)] tracking-[-0.3px] font-extrabold"
       }`}
       style={{ overflowWrap: "anywhere" }}
@@ -300,6 +300,7 @@ export function SpicyLyricsView({
   const lineRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const introRef = useRef<HTMLDivElement | null>(null);
   const resumeTimerRef = useRef<number | null>(null);
+  const didInitialScrollRef = useRef(false);
 
   useEffect(() => {
     const onPrefChange = (e: Event) => {
@@ -312,6 +313,7 @@ export function SpicyLyricsView({
 
   // Reset scroll position and sync clock cleanly whenever the active track changes
   useEffect(() => {
+    didInitialScrollRef.current = false;
     setUserScrolled(false);
     setHoveredIdx(null);
     if (resumeTimerRef.current !== null) {
@@ -329,8 +331,9 @@ export function SpicyLyricsView({
     }
   }, [currentTrackId]);
 
-  // Also ensure scroll resets when new lyrics load at the beginning of a track
+  // Reset initial-scroll flag whenever new lyrics load
   useEffect(() => {
+    didInitialScrollRef.current = false;
     if (latestPositionRef.current < 3000 && containerRef.current) {
       containerRef.current.scrollTop = 0;
     }
@@ -407,7 +410,8 @@ export function SpicyLyricsView({
     firstLine !== null &&
     interpolatedMs < firstLine.startMs - INTRO_DOTS_THRESHOLD_MS;
 
-  // Auto-scroll active line to ~32% sweet spot from top
+  // Auto-scroll active line to center-upper sweet spot (~36% from top) using offsetTop
+  // so parent entrance transforms (e.g. FullPlayer slide-up) never break initial sync.
   useEffect(() => {
     if (isStatic || userScrolled) return;
     const container = containerRef.current;
@@ -421,16 +425,25 @@ export function SpicyLyricsView({
           : null;
     if (!targetEl) return;
 
-    const sweetSpot = Math.max(compact ? 44 : 80, container.clientHeight * 0.32);
-    const containerRect = container.getBoundingClientRect();
-    const targetRect = targetEl.getBoundingClientRect();
-    const delta = targetRect.top - containerRect.top - sweetSpot;
+    const scrollNow = () => {
+      if (!containerRef.current) return;
+      const ch = containerRef.current.clientHeight;
+      if (ch <= 0) return;
+      const sweetSpot = Math.max(compact ? 48 : 84, ch * 0.36);
+      const targetTop = Math.max(0, targetEl.offsetTop - sweetSpot);
+      const behavior: ScrollBehavior = didInitialScrollRef.current ? "smooth" : "auto";
+      didInitialScrollRef.current = true;
+      if (Math.abs(containerRef.current.scrollTop - targetTop) > 2) {
+        containerRef.current.scrollTo({ top: targetTop, behavior });
+      }
+    };
 
-    if (Math.abs(delta) > 3) {
-      const targetTop = Math.max(0, container.scrollTop + delta);
-      container.scrollTo({ top: targetTop, behavior: "smooth" });
+    if (!didInitialScrollRef.current) {
+      const raf = requestAnimationFrame(scrollNow);
+      return () => cancelAnimationFrame(raf);
     }
-  }, [activeIndex, showIntroDots, userScrolled, isStatic]);
+    scrollNow();
+  }, [activeIndex, showIntroDots, userScrolled, isStatic, compact, lyrics]);
 
   useEffect(() => {
     return () => {
@@ -567,7 +580,7 @@ export function SpicyLyricsView({
         onPointerDown={(e) => {
           if (e.target === e.currentTarget) markUserScroll();
         }}
-        className={`h-full w-full overflow-y-auto overflow-x-hidden no-scrollbar flex flex-col ${compact ? "pt-6 pb-20 gap-3" : "pt-[min(120px,15vh)] pb-[min(240px,30vh)] gap-[clamp(14px,2vh,22px)]"}`}
+        className={`relative h-full w-full overflow-y-auto overflow-x-hidden no-scrollbar flex flex-col ${compact ? "pt-[34%] pb-[56%] gap-3" : "pt-[36vh] pb-[56vh] gap-[clamp(14px,2vh,22px)]"}`}
         style={{
           maskImage:
             "linear-gradient(to bottom, transparent 0%, black 10%, black 85%, transparent 100%)",
@@ -738,7 +751,7 @@ export function SpicyLyricsView({
                     <div
                       className={`w-full max-w-full min-w-0 break-words ${
                         compact
-                          ? "text-[15px] leading-[21px] tracking-[-0.2px]"
+                          ? "text-[18px] leading-[25px] tracking-[-0.2px]"
                           : "text-[clamp(18px,2.2vw,28px)] leading-[clamp(26px,3vw,36px)] tracking-[-0.3px]"
                       }`}
                       style={{

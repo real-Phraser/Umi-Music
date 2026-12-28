@@ -109,14 +109,13 @@ export function MiniPlayer() {
         backgroundColor: "var(--surface-1)",
         border: "1px solid var(--outline-strong)",
         boxShadow:
-          "inset 0 0 0 2px var(--surface-0), inset 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent), 0 8px 20px rgba(0, 0, 0, 0.32)",
+          "inset 0 0 0 2px var(--surface-0), inset 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent)",
         color: "var(--text-primary)",
       }
     : isMaterial
       ? {
           backgroundColor: "var(--surface-1)",
           border: "1px solid color-mix(in srgb, var(--outline) 65%, transparent)",
-          boxShadow: "0 8px 22px rgba(0, 0, 0, 0.24)",
           color: "var(--text-primary)",
         }
       : {
@@ -124,7 +123,6 @@ export function MiniPlayer() {
           backdropFilter: isLinux ? undefined : "blur(18px)",
           WebkitBackdropFilter: isLinux ? undefined : "blur(18px)",
           border: "1px solid color-mix(in srgb, var(--outline) 50%, transparent)",
-          boxShadow: "0 8px 22px rgba(0, 0, 0, 0.26)",
           color: "var(--bar-content)",
         };
 
@@ -167,14 +165,14 @@ export function MiniPlayer() {
               <div data-tauri-drag-region className="shrink-0 pointer-events-none">
                 <M3CircularWavyProgress
                   value={progress}
-                  size={48}
+                  size={54}
                   thickness={3}
-                  amplitude={1.4}
+                  amplitude={1.3}
                   wavelength={14}
                   playing={isPlaying}
                 >
                   <div
-                    className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center"
+                    className="w-[34px] h-[34px] rounded-full overflow-hidden flex items-center justify-center"
                     style={{
                       backgroundColor: track
                         ? "rgba(var(--accent-rgb), 0.18)"

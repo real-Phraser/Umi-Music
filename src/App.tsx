@@ -420,7 +420,7 @@ function MainWindow() {
                 ? {
                     backgroundColor: "var(--surface-1)",
                     border: "1px solid color-mix(in srgb, var(--outline) 65%, transparent)",
-                    boxShadow: "0 8px 26px rgba(0, 0, 0, 0.16)",
+                    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.10)",
                   }
                 : undefined
             }

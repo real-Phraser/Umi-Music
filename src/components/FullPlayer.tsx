@@ -656,7 +656,9 @@ export function FullPlayer() {
   }, [fullPlayerOpen, setFullPlayerOpen]);
 
   const presetId = useThemePresetId();
-  const isMaterial = useUiStyle() === "material";
+  const uiStyle = useUiStyle();
+  const isMaterial = uiStyle === "material";
+  const isNeoClassic = uiStyle === "neoclassic";
   const palette = useMemo(
     () => computeFullPlayerPalette(track?.accentColor, presetId),
     [track?.accentColor, presetId]
@@ -990,14 +992,36 @@ export function FullPlayer() {
         style={
           isMaterial
             ? { backgroundColor: "var(--surface-0)" }
-            : {
-                background: `linear-gradient(135deg, ${palette.diagStart} 0%, ${palette.deepBg} 50%, ${palette.diagEnd} 100%)`,
-              }
+            : isNeoClassic
+              ? {
+                  backgroundColor: palette.isDark ? "#1C110C" : "#E7D5B8",
+                  backgroundImage: palette.isDark
+                    ? `repeating-linear-gradient(90deg, rgba(255,215,160,0.03) 0px, rgba(255,215,160,0.03) 2px, transparent 2px, transparent 9px, rgba(0,0,0,0.18) 9px, rgba(0,0,0,0.18) 12px),
+                       radial-gradient(ellipse 85% 65% at 50% 40%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 72%),
+                       linear-gradient(160deg, #2A1912 0%, #170D09 52%, #24150F 100%)`
+                    : `repeating-linear-gradient(90deg, rgba(110,65,30,0.045) 0px, rgba(110,65,30,0.045) 2px, transparent 2px, transparent 9px, rgba(255,255,255,0.16) 9px, rgba(255,255,255,0.16) 12px),
+                       radial-gradient(ellipse 85% 65% at 50% 40%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 72%),
+                       linear-gradient(160deg, #EFE0C7 0%, #DEC6A1 55%, #EBD9BC 100%)`,
+                }
+              : {
+                  background: `linear-gradient(135deg, ${palette.diagStart} 0%, ${palette.deepBg} 50%, ${palette.diagEnd} 100%)`,
+                }
         }
       />
+      {isNeoClassic && (
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23D4AF37' stroke-opacity='0.14' stroke-width='0.8'%3E%3Cpath d='M36 0L72 36L36 72L0 36Z'/%3E%3Crect x='16' y='16' width='40' height='40'/%3E%3Ccircle cx='36' cy='36' r='10'/%3E%3Cpath d='M0 0L16 16M72 0L56 16M0 72L16 56M72 72L56 56'/%3E%3C/g%3E%3C/svg%3E")`,
+            backgroundSize: "72px 72px",
+            boxShadow:
+              "inset 0 0 0 10px color-mix(in srgb, var(--surface-0) 45%, transparent), inset 0 0 0 11px color-mix(in srgb, var(--accent) 45%, transparent)",
+          }}
+        />
+      )}
 
       {/* Blurred, zoomed, drifting album cover texture + protective scrim (dynamic preset only) */}
-      {!isMaterial && palette.isDynamic && coverUrl && (
+      {!isMaterial && !isNeoClassic && palette.isDynamic && coverUrl && (
         <>
           <div
             className="absolute inset-[-15%] pointer-events-none blur-[96px] opacity-[0.28]"
@@ -1017,7 +1041,7 @@ export function FullPlayer() {
       )}
 
       {/* 4 drifting elliptical ambient color washes (13s / 17s / 21s) matching FullPlayerScreen.kt */}
-      {!isMaterial && (
+      {!isMaterial && !isNeoClassic && (
       <>
       <div
         className="absolute inset-[-25%] pointer-events-none"

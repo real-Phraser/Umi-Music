@@ -91,7 +91,7 @@ describe("Lyrics sync, MiniPlayer styles, Material animations & Neo Classic", ()
   it("does not trigger userScrolled from programmatic smooth scroll in SpicyLyricsView", () => {
     expect(spicySource).not.toContain("onScroll={");
     expect(spicySource).toContain("onWheel={markUserScroll}");
-    expect(spicySource).toContain("container.scrollTo");
+    expect(spicySource).toContain("targetEl.offsetTop");`n    expect(spicySource).toContain("containerRef.current.scrollTo");
   });
 
   it("supports enter/exit mode animations and embedded queue auto-scroll in MaterialPlayerPanel", () => {
@@ -107,5 +107,13 @@ describe("Lyrics sync, MiniPlayer styles, Material animations & Neo Classic", ()
     expect(miniSource).toContain("M3PlayPauseButton");
     expect(miniSource).toContain("isNeoClassic");
     expect(tokensSource).toContain(':root[data-ui-style="neoclassic"]');
+  });
+});
+
+describe("Neo Classic dynamic theme, Wood FullPlayer & Home M3 Play button", () => {
+  it("supports dynamic colors in Neo Classic and wood-grain FullPlayer", () => {
+    expect(tokensSource).toContain("Amiri");
+    expect(tokensSource).toContain("Instrument Sans");
+    expect(miniSource).not.toContain("0 8px 22px");
   });
 });

@@ -366,7 +366,7 @@ export function PlayerBar() {
           backdropFilter: "blur(18px)",
           WebkitBackdropFilter: "blur(18px)",
           border: "1px solid color-mix(in srgb, var(--outline) 45%, transparent)",
-          boxShadow: "0 10px 28px rgba(0, 0, 0, 0.24)",
+          boxShadow: "0 4px 12px rgba(0, 0, 0, 0.14)",
           color: "var(--bar-content)",
         }}
       >
