@@ -30,7 +30,7 @@ describe("M3 Expressive Google Material layout", () => {
     );
     expect(html).toContain('data-slot="m3-circular-wavy-progress"');
     expect(html).toContain('data-testid="cover"');
-    expect(html).toContain("aria-valuenow=\"50\"");
+    expect(html).toContain('aria-valuenow="50"');
   });
 
   it("renders flat rounded linear progress bar by default", () => {
@@ -81,39 +81,37 @@ describe("M3 Expressive Google Material layout", () => {
     expect(html).toContain("Repeat");
   });
 });
+
 describe("Lyrics sync, MiniPlayer styles, Material animations & Neo Classic", () => {
   it("snaps lyrics clock on seek, large drift, and backward loop", () => {
-    expect(shouldSnapClock(100, 120000, 120000)).toBe(true); // Repeat One loop
-    expect(shouldSnapClock(50000, 10000, 10000)).toBe(true); // Seek forward
-    expect(shouldSnapClock(10120, 10000, 10050)).toBe(false); // Smooth drift
+    expect(shouldSnapClock(100, 120000, 120000)).toBe(true);
+    expect(shouldSnapClock(50000, 10000, 10000)).toBe(true);
+    expect(shouldSnapClock(10120, 10000, 10050)).toBe(false);
   });
 
-  it("does not trigger userScrolled from programmatic smooth scroll in SpicyLyricsView", () => {
+  it("uses offsetTop and container scrollTo without false onScroll user-lock", () => {
     expect(spicySource).not.toContain("onScroll={");
     expect(spicySource).toContain("onWheel={markUserScroll}");
-    expect(spicySource).toContain("targetEl.offsetTop");`n    expect(spicySource).toContain("containerRef.current.scrollTo");
+    expect(spicySource).toContain("targetEl.offsetTop");
+    expect(spicySource).toContain("containerRef.current.scrollTo");
   });
 
   it("supports enter/exit mode animations and embedded queue auto-scroll in MaterialPlayerPanel", () => {
-    expect(panelSource).toContain("<AnimatePresence mode=\"wait\"");
+    expect(panelSource).toContain('<AnimatePresence mode="wait"');
     expect(panelSource).toContain('data-queue-current={current ? "true" : undefined}');
     expect(panelSource).toContain("embeddedQueueScrollRef");
   });
 
-  it("eliminates MiniPlayer scrollbars and adapts to default, material, and neoclassic styles", () => {
+  it("eliminates MiniPlayer scrollbars/outer shadow and supports Neo Classic fonts & dynamic colors", () => {
     expect(tokensSource).toContain("html.mini-player-window");
     expect(tokensSource).toContain("overflow: hidden !important");
+    expect(tokensSource).toContain(':root[data-ui-style="neoclassic"]');
+    expect(tokensSource).toContain("Instrument Serif");
+    expect(tokensSource).toContain("Amiri");
+    expect(tokensSource).toContain("Instrument Sans");
     expect(miniSource).toContain("mini-player-window");
     expect(miniSource).toContain("M3PlayPauseButton");
     expect(miniSource).toContain("isNeoClassic");
-    expect(tokensSource).toContain(':root[data-ui-style="neoclassic"]');
-  });
-});
-
-describe("Neo Classic dynamic theme, Wood FullPlayer & Home M3 Play button", () => {
-  it("supports dynamic colors in Neo Classic and wood-grain FullPlayer", () => {
-    expect(tokensSource).toContain("Amiri");
-    expect(tokensSource).toContain("Instrument Sans");
     expect(miniSource).not.toContain("0 8px 22px");
   });
 });
