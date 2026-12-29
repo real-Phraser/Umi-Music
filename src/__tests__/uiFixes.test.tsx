@@ -4,7 +4,6 @@ import playerBarSource from "../components/PlayerBar.tsx?raw";
 import { BouncingText, computeBounceOffset } from "../components/BouncingText";
 import { Icon } from "../components/Icon";
 import { PlayerBar, computeSmoothPositionMs } from "../components/PlayerBar";
-import { WindowControls } from "../components/WindowControls";
 
 describe("BouncingText regression", () => {
   it("keeps button/span unshrunk and overflow-visible so scrolling reveals full text", () => {
@@ -39,7 +38,7 @@ describe("computeSmoothPositionMs regression", () => {
   });
 });
 
-describe("PlayerBar & WindowControls SSR regression", () => {
+describe("PlayerBar SSR regression", () => {
   it("renders full pill PlayerBar with em dash and equal 50/50 metadata wrappers", () => {
     const html = renderToStaticMarkup(<PlayerBar />);
     expect(html).toContain("rounded-full");
@@ -48,10 +47,6 @@ describe("PlayerBar & WindowControls SSR regression", () => {
 
     expect(playerBarSource).toContain("—");
     expect(playerBarSource).toContain("max-w-[calc(50%-10px)]");
-  });
-
-  it("renders WindowControls safely outside Tauri runtime", () => {
-    expect(renderToStaticMarkup(<WindowControls />)).toBe("");
   });
 });
 

@@ -1,4 +1,3 @@
-import { WindowControls } from "./components/WindowControls";
 import { listen } from "@tauri-apps/api/event";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -349,12 +348,10 @@ function MainWindow() {
       >
         {/* Top Header Bar across full width (Main.kt lines 633-643) */}
         <header
-          data-tauri-drag-region
           className="shrink-0 px-7 py-[12px] flex items-center select-none"
         >
-          <div data-tauri-drag-region className="flex items-center">
+          <div className="flex items-center">
             <div
-              data-tauri-drag-region
               role="img"
               aria-label="Umi Music"
               className="h-[34px] w-[178px] shrink-0 adaptive-transition pointer-events-none"
@@ -372,7 +369,7 @@ function MainWindow() {
             />
           </div>
 
-          <div data-tauri-drag-region className="flex-1 self-stretch min-w-4" />
+          <div className="flex-1 self-stretch min-w-4" />
 
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -392,7 +389,6 @@ function MainWindow() {
                 className="relative z-10 transition-transform duration-300 group-hover:rotate-45"
               />
             </button>
-            <WindowControls />
           </div>
         </header>
 
