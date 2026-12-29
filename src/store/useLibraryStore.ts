@@ -84,7 +84,6 @@ export type SettingsTabId =
   | "library"
   | "lyrics"
   | "appearance"
-  | "system"
   | "keybindings"
   | "stats"
   | "about";

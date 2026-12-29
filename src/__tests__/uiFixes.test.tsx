@@ -4,7 +4,6 @@ import playerBarSource from "../components/PlayerBar.tsx?raw";
 import { BouncingText, computeBounceOffset } from "../components/BouncingText";
 import { Icon } from "../components/Icon";
 import { PlayerBar, computeSmoothPositionMs } from "../components/PlayerBar";
-import { StylePicker } from "../components/StylePicker";
 import { WindowControls } from "../components/WindowControls";
 
 describe("BouncingText regression", () => {
@@ -56,19 +55,10 @@ describe("PlayerBar & WindowControls SSR regression", () => {
   });
 });
 
-describe("Appearance StylePicker & local palette icon", () => {
+describe("Local palette icon", () => {
   it("renders local Google Material palette icon", () => {
     const html = renderToStaticMarkup(<Icon name="palette" size={20} />);
     expect(html).toContain('data-icon="palette"');
     expect(html).toContain("<path");
-  });
-
-  it("renders all 3 interface style cards with animated SVG previews", () => {
-    const html = renderToStaticMarkup(<StylePicker />);
-    expect(html).toContain("Default");
-    expect(html).toContain("Google Material");
-    expect(html).toContain("Neo Classic");
-    expect(html).toContain("umi-style-ring");
-    expect(html).toContain("umi-style-shimmer");
   });
 });

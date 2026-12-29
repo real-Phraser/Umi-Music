@@ -1,4 +1,3 @@
-import { M3PlayPauseButton } from "./material/M3ExpressiveProgress";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import {
   useCallback,
@@ -10,7 +9,6 @@ import {
 } from "react";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { usePlayerStore } from "../store/usePlayerStore";
-import { useUiStyle } from "../theme/uiStyle";
 import { useSettingsStore } from "../store/useSettingsStore";
 import type { Track } from "../types/ipc";
 import { introState } from "../utils/introState";
@@ -575,7 +573,6 @@ interface HomeScreenProps {
 }
 
 export function HomeScreen({ onBack }: HomeScreenProps) {
-  const isMaterial = useUiStyle() === "material";
   const tracks = useLibraryStore((s) => s.tracks);
   const playlists = useLibraryStore((s) => s.playlists);
   const homePins = useLibraryStore((s) => s.homePins);
@@ -963,7 +960,7 @@ export function HomeScreen({ onBack }: HomeScreenProps) {
         <div
           ref={homeScrollRef}
           onScroll={() => setEntranceOver(true)}
-          className={`flex-1 min-h-0 overflow-y-auto no-scrollbar pr-3 ${isMaterial ? "pb-6" : "pb-28"} flex flex-col gap-6 transition-opacity duration-200`}
+          className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-3 pb-28 flex flex-col gap-6 transition-opacity duration-200"
           style={{
             opacity: heroPending ? 0 : 1,
             pointerEvents: heroPending ? "none" : "auto",
@@ -1017,26 +1014,7 @@ export function HomeScreen({ onBack }: HomeScreenProps) {
               )}
             </div>
 
-            {isMaterial ? (
-              <M3PlayPauseButton
-                isPlaying={Boolean(currentTrack && isPlaying)}
-                size={52}
-                iconSize={26}
-                onClick={() => {
-                  if (currentTrack) {
-                    void togglePlayPause();
-                  } else if (
-                    savedSession &&
-                    savedSession.queueTrackIds.includes(continuationTrack.id)
-                  ) {
-                    void resumeSavedSession();
-                  } else {
-                    void playTrack(continuationTrack.id);
-                  }
-                }}
-              />
-            ) : (
-              <button
+            <button
                 type="button"
                 onClick={() => {
                   if (currentTrack) {
@@ -1059,7 +1037,6 @@ export function HomeScreen({ onBack }: HomeScreenProps) {
               >
                 <Icon name={currentTrack && isPlaying ? "pause" : "play"} size={28} />
               </button>
-            )}
           </section>
         )}
 

@@ -1,17 +1,12 @@
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { api, isTauriRuntime, resolveArtworkUrl } from "../api/tauri";
 import { BouncingText } from "../components/BouncingText";
 import { Icon } from "../components/Icon";
-import {
-  M3CircularWavyProgress,
-  M3PlayPauseButton,
-} from "../components/material/M3ExpressiveProgress";
 import { usePlayerStore } from "../store/usePlayerStore";
 import { useSettingsStore } from "../store/useSettingsStore";
 import { ThemeProvider } from "../theme/ThemeProvider";
-import { useUiStyle } from "../theme/uiStyle";
 import { ArtistNames } from "../utils/libraryIndex";
 
 export function MiniPlayer() {
@@ -19,18 +14,11 @@ export function MiniPlayer() {
   const initSettings = useSettingsStore((s) => s.init);
 
   const track = usePlayerStore((s) => s.playback.currentTrack);
-  const status = usePlayerStore((s) => s.playback.status);
-  const positionMs = usePlayerStore((s) => s.playback.positionMs);
-  const playbackDurationMs = usePlayerStore((s) => s.playback.durationMs);
-  const isPlaying = status === "playing";
+  const isPlaying = usePlayerStore((s) => s.playback.status === "playing");
   const hasQueue = usePlayerStore((s) => s.queue.items.length > 0);
   const togglePlayPause = usePlayerStore((s) => s.togglePlayPause);
   const nextTrack = usePlayerStore((s) => s.nextTrack);
   const prevTrack = usePlayerStore((s) => s.prevTrack);
-
-  const uiStyle = useUiStyle();
-  const isMaterial = uiStyle === "material";
-  const isNeoClassic = uiStyle === "neoclassic";
 
   const isLinux =
     typeof navigator !== "undefined" &&
@@ -93,44 +81,11 @@ export function MiniPlayer() {
   const hasNext = hasQueue;
   const coverUrl = resolveArtworkUrl(track?.artworkPath);
   const artistText = track ? ArtistNames.format(track.artist, track.artist) : "";
-  const duration = playbackDurationMs || track?.durationMs || 0;
-  const progress = duration > 0 ? Math.max(0, Math.min(1, positionMs / duration)) : 0;
-
-  const pillRadiusClass = isLinux
-    ? "rounded-none"
-    : isNeoClassic
-      ? "rounded-[12px]"
-      : isMaterial
-        ? "rounded-[24px]"
-        : "rounded-full";
-
-  const pillStyle: CSSProperties = isNeoClassic
-    ? {
-        backgroundColor: "var(--surface-1)",
-        border: "1px solid var(--outline-strong)",
-        boxShadow:
-          "inset 0 0 0 2px var(--surface-0), inset 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent)",
-        color: "var(--text-primary)",
-      }
-    : isMaterial
-      ? {
-          backgroundColor: "var(--surface-1)",
-          border: "1px solid color-mix(in srgb, var(--outline) 65%, transparent)",
-          color: "var(--text-primary)",
-        }
-      : {
-          backgroundColor: isLinux ? "var(--surface-2)" : "var(--player-bar-bg)",
-          backdropFilter: isLinux ? undefined : "blur(18px)",
-          WebkitBackdropFilter: isLinux ? undefined : "blur(18px)",
-          border: "1px solid color-mix(in srgb, var(--outline) 50%, transparent)",
-          color: "var(--bar-content)",
-        };
 
   return (
     <ThemeProvider>
       <div
         data-slot="mini-player-shell"
-        data-style={uiStyle}
         className={`h-screen w-screen overflow-hidden flex items-center justify-center select-none ${
           isLinux ? "p-0" : "p-[6px] bg-transparent"
         }`}
@@ -152,83 +107,50 @@ export function MiniPlayer() {
             if (target?.closest("button")) return;
             void getCurrentWebviewWindow().startDragging().catch(() => {});
           }}
-          className={`w-full h-full px-3 flex items-center gap-[10px] overflow-hidden adaptive-transition cursor-grab active:cursor-grabbing ${pillRadiusClass}`}
-          style={pillStyle}
+          className={`w-full h-full px-3 flex items-center gap-[10px] overflow-hidden adaptive-transition cursor-grab active:cursor-grabbing ${
+            isLinux ? "rounded-none" : "rounded-full"
+          }`}
+          style={{
+            backgroundColor: isLinux ? "var(--surface-2)" : "var(--player-bar-bg)",
+            backdropFilter: isLinux ? undefined : "blur(18px)",
+            WebkitBackdropFilter: isLinux ? undefined : "blur(18px)",
+            border: isLinux
+              ? "1px solid var(--outline)"
+              : "1px solid color-mix(in srgb, var(--outline) 50%, transparent)",
+            color: "var(--bar-content)",
+          }}
         >
-          {/* Draggable Track Info */}
           <div
             data-tauri-drag-region
             className="flex-1 min-w-0 flex items-center gap-[10px]"
             title="Drag mini player"
           >
-            {isMaterial ? (
-              <div data-tauri-drag-region className="shrink-0 pointer-events-none">
-                <M3CircularWavyProgress
-                  value={progress}
-                  size={54}
-                  thickness={3}
-                  amplitude={1.3}
-                  wavelength={14}
-                  playing={isPlaying}
-                >
-                  <div
-                    className="w-[34px] h-[34px] rounded-full overflow-hidden flex items-center justify-center"
-                    style={{
-                      backgroundColor: track
-                        ? "rgba(var(--accent-rgb), 0.18)"
-                        : "var(--surface-3)",
-                    }}
-                  >
-                    {coverUrl ? (
-                      <img
-                        src={coverUrl}
-                        alt={track?.title ?? "Mini Player"}
-                        className="w-full h-full object-cover"
-                        draggable={false}
-                      />
-                    ) : (
-                      <Icon
-                        name="music"
-                        size={18}
-                        style={{
-                          color: track ? "var(--accent)" : "var(--text-secondary)",
-                        }}
-                      />
-                    )}
-                  </div>
-                </M3CircularWavyProgress>
-              </div>
-            ) : (
-              <div
-                data-tauri-drag-region
-                className={`w-11 h-11 shrink-0 overflow-hidden flex items-center justify-center pointer-events-none ${
-                  isNeoClassic ? "rounded-[6px]" : "rounded-[11px]"
-                }`}
-                style={{
-                  backgroundColor: track
-                    ? "rgba(var(--accent-rgb), 0.18)"
-                    : "var(--surface-3)",
-                  border: isNeoClassic ? "1px solid var(--outline-strong)" : undefined,
-                }}
-              >
-                {coverUrl ? (
-                  <img
-                    src={coverUrl}
-                    alt={track?.title ?? "Mini Player"}
-                    className="w-full h-full object-cover"
-                    draggable={false}
-                  />
-                ) : (
-                  <Icon
-                    name="music"
-                    size={24}
-                    style={{
-                      color: track ? "var(--accent)" : "var(--text-secondary)",
-                    }}
-                  />
-                )}
-              </div>
-            )}
+            <div
+              data-tauri-drag-region
+              className="w-11 h-11 shrink-0 rounded-[11px] overflow-hidden flex items-center justify-center pointer-events-none"
+              style={{
+                backgroundColor: track
+                  ? "rgba(var(--accent-rgb), 0.18)"
+                  : "var(--surface-3)",
+              }}
+            >
+              {coverUrl ? (
+                <img
+                  src={coverUrl}
+                  alt={track?.title ?? "Mini Player"}
+                  className="w-full h-full object-cover"
+                  draggable={false}
+                />
+              ) : (
+                <Icon
+                  name="music"
+                  size={24}
+                  style={{
+                    color: track ? "var(--accent)" : "var(--text-secondary)",
+                  }}
+                />
+              )}
+            </div>
 
             <div
               data-tauri-drag-region
@@ -236,23 +158,18 @@ export function MiniPlayer() {
             >
               <BouncingText
                 text={track?.title ?? "Nothing playing"}
-                className={`text-sm leading-5 font-semibold ${
-                  isNeoClassic ? "neo-serif-title" : ""
-                }`}
+                className="text-sm leading-5 font-semibold"
               />
               {artistText && (
                 <BouncingText
                   text={artistText}
-                  className={`text-[11px] leading-4 font-normal ${
-                    isNeoClassic ? "neo-serif-italic" : ""
-                  }`}
+                  className="text-[11px] leading-4 font-normal"
                   style={{ color: "var(--text-secondary)" }}
                 />
               )}
             </div>
           </div>
 
-          {/* Transport + Restore */}
           <div className="flex items-center gap-[2px] shrink-0">
             <button
               type="button"
@@ -265,32 +182,20 @@ export function MiniPlayer() {
               <Icon name="previous" size={22} className="relative z-10" />
             </button>
 
-            {isMaterial ? (
-              <M3PlayPauseButton
-                isPlaying={isPlaying}
-                disabled={!track}
-                onClick={() => void togglePlayPause()}
-                size={40}
-                iconSize={22}
-              />
-            ) : (
-              <button
-                type="button"
-                disabled={!track}
-                onClick={() => void togglePlayPause()}
-                className={`relative overflow-hidden w-10 h-10 flex items-center justify-center disabled:opacity-38 cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95 ${
-                  isNeoClassic ? "rounded-[8px]" : "rounded-full"
-                }`}
-                style={{
-                  backgroundColor: "var(--accent)",
-                  color: "var(--on-accent)",
-                }}
-                title={isPlaying ? "Pause" : "Play"}
-                aria-label={isPlaying ? "Pause" : "Play"}
-              >
-                <Icon name={isPlaying ? "pause" : "play"} size={24} className="relative z-10" />
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={!track}
+              onClick={() => void togglePlayPause()}
+              className="relative overflow-hidden w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-38 cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95"
+              style={{
+                backgroundColor: "var(--accent)",
+                color: "var(--on-accent)",
+              }}
+              title={isPlaying ? "Pause" : "Play"}
+              aria-label={isPlaying ? "Pause" : "Play"}
+            >
+              <Icon name={isPlaying ? "pause" : "play"} size={24} className="relative z-10" />
+            </button>
 
             <button
               type="button"

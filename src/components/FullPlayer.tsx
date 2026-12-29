@@ -16,9 +16,7 @@ import { formatDuration } from "../utils/format";
 import { ArtistNames } from "../utils/libraryIndex";
 import { BouncingText } from "./BouncingText";
 import { Icon } from "./Icon";
-import { useUiStyle } from "../theme/uiStyle";
 import { SpicyLyricsView } from "./lyrics/SpicyLyricsView";
-import { M3PlayPauseButton } from "./material/M3ExpressiveProgress";
 
 function hexToRgb(hex: string | null | undefined): [number, number, number] | null {
   if (!hex) return null;
@@ -656,9 +654,6 @@ export function FullPlayer() {
   }, [fullPlayerOpen, setFullPlayerOpen]);
 
   const presetId = useThemePresetId();
-  const uiStyle = useUiStyle();
-  const isMaterial = uiStyle === "material";
-  const isNeoClassic = uiStyle === "neoclassic";
   const palette = useMemo(
     () => computeFullPlayerPalette(track?.accentColor, presetId),
     [track?.accentColor, presetId]
@@ -827,19 +822,7 @@ export function FullPlayer() {
             <Icon name="previous" size={24} />
           </button>
 
-          {isMaterial ? (
-            <M3PlayPauseButton
-              isPlaying={isPlaying}
-              disabled={!track}
-              onClick={() => void togglePlayPause()}
-              size={64}
-              iconSize={32}
-              backgroundColor={palette.fpPrimary}
-              color={palette.fpOnPrimary}
-              className="mx-4"
-            />
-          ) : (
-            <button
+          <button
               type="button"
               disabled={!track}
               onClick={() => void togglePlayPause()}
@@ -852,7 +835,6 @@ export function FullPlayer() {
             >
               <Icon name={isPlaying ? "pause" : "play"} size={32} />
             </button>
-          )}
 
           <button
             type="button"
@@ -1008,20 +990,9 @@ export function FullPlayer() {
                 }
         }
       />
-      {isNeoClassic && (
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23D4AF37' stroke-opacity='0.14' stroke-width='0.8'%3E%3Cpath d='M36 0L72 36L36 72L0 36Z'/%3E%3Crect x='16' y='16' width='40' height='40'/%3E%3Ccircle cx='36' cy='36' r='10'/%3E%3Cpath d='M0 0L16 16M72 0L56 16M0 72L16 56M72 72L56 56'/%3E%3C/g%3E%3C/svg%3E")`,
-            backgroundSize: "72px 72px",
-            boxShadow:
-              "inset 0 0 0 10px color-mix(in srgb, var(--surface-0) 45%, transparent), inset 0 0 0 11px color-mix(in srgb, var(--accent) 45%, transparent)",
-          }}
-        />
-      )}
 
       {/* Blurred, zoomed, drifting album cover texture + protective scrim (dynamic preset only) */}
-      {!isMaterial && !isNeoClassic && palette.isDynamic && coverUrl && (
+      {palette.isDynamic && coverUrl && (
         <>
           <div
             className="absolute inset-[-15%] pointer-events-none blur-[96px] opacity-[0.28]"
@@ -1041,8 +1012,6 @@ export function FullPlayer() {
       )}
 
       {/* 4 drifting elliptical ambient color washes (13s / 17s / 21s) matching FullPlayerScreen.kt */}
-      {!isMaterial && !isNeoClassic && (
-      <>
       <div
         className="absolute inset-[-25%] pointer-events-none"
         style={{
@@ -1075,9 +1044,6 @@ export function FullPlayer() {
           willChange: "transform",
         }}
       />
-
-      </>
-      )}
 
       {/* Foreground Content (padding = 28dp, spacedBy = 16dp) */}
       <div className="relative z-10 flex-1 min-h-0 flex flex-col p-[28px] gap-4">

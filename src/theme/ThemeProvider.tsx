@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { api, getWindowLabel } from "../api/tauri";
 import { usePlayerStore } from "../store/usePlayerStore";
-import { useUiStyle } from "./uiStyle";
 import { useSettingsStore } from "../store/useSettingsStore";
 
 type Rgb = [number, number, number];
@@ -440,8 +439,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [resolvedMode, setResolvedMode] = useState<"dark" | "light">("dark");
   const localPresetId = useThemePresetId();
   const presetId = settingsPresetId || localPresetId || "dynamic";
-  const uiStyle = useUiStyle();
-  const isNeoClassic = uiStyle === "neoclassic";
 
   // Resolve light/dark mode
   useEffect(() => {
@@ -578,19 +575,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.style.setProperty("--bar-secondary", rgbToHex(barSecondary));
     root.style.setProperty("--bar-accent", rgbToHex(barAccent));
     root.style.setProperty("--player-glass", rgbToHex(variant));
-    if (isNeoClassic) {
-      root.style.setProperty(
-        "--player-bar-bg",
-        "color-mix(in srgb, var(--surface-2) 92%, transparent)"
-      );
-    } else {
-      root.style.removeProperty("--player-bar-bg");
-    }
 
     if (getWindowLabel() === "main") {
       void api.setWindowTheme(isDark, rgbToHex(background), rgbToHex(onSurface));
     }
-  }, [adaptiveAccent, trackAccent, resolvedMode, presetId, isNeoClassic]);
+  }, [adaptiveAccent, trackAccent, resolvedMode, presetId]);
 
   return <>{children}</>;
 }
